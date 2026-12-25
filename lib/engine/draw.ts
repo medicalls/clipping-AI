@@ -1,4 +1,4 @@
-import type { Aspect, CaptionStyle, Clip, Word } from "./types";
+import type { Aspect, CaptionStyle, Card, Clip, Look, Span, Word } from "./types";
 import { crop, shotAt, type Plan } from "./reframe";
 import { isFiller } from "./moments";
 
@@ -11,10 +11,11 @@ export const FONTS: [string, string, string][] = [
   ["Bagel Fat One Ext", "/fonts/bagel-fat-one-latin-ext-400-normal.woff2", "400"],
   ["Onest", "/fonts/onest-latin-wght-normal.woff2", "100 900"],
   ["Onest Ext", "/fonts/onest-latin-ext-wght-normal.woff2", "100 900"],
-  ["Baloo Bhaijaan 2", "/fonts/baloo-bhaijaan-2-arabic-700-normal.woff2", "700"],
+  ["Baloo Bhaijaan 2", "/fonts/baloo-bhaijaan-2-arabic-800-normal.woff2", "400 800"],
+  ["Readex Pro", "/fonts/readex-pro-arabic-wght-normal.woff2", "160 700"],
 ];
 const LOUD = `"Bagel Fat One","Bagel Fat One Ext","Baloo Bhaijaan 2","Onest",sans-serif`;
-const PLAIN = `"Onest","Onest Ext","Baloo Bhaijaan 2",sans-serif`;
+const PLAIN = `"Onest","Onest Ext","Readex Pro",sans-serif`;
 
 export async function loadFonts(target: FontFaceSet) {
   await Promise.all(FONTS.map(async ([name, url, weight]) => {
@@ -34,7 +35,7 @@ export function groupWords(words: Word[], maxWords: number, maxChars: number): G
   for (const w of words) {
     const last = now[now.length - 1];
     const chars = now.reduce((n, x) => n + x.t.length + 1, 0) + w.t.length;
-    if (last && (now.length >= maxWords || chars > maxChars || w.s - last.e > 0.6 || /[.!?؟…]$/.test(last.t))) push();
+    if (last && (now.length >= maxWords || chars > maxChars || w.s - last.e > 0.6 || /[.!?؟…。]$/.test(last.t))) push();
     now.push(w);
   }
   push();
@@ -51,8 +52,7 @@ const STYLES: Record<Exclude<CaptionStyle, "none">, { words: number; chars: numb
   boxed: { words: 5, chars: 28, size: 72, font: PLAIN, weight: 700 },
 };
 
-export const captionGroups = (words: Word[], style: CaptionStyle, start: number, end: number) =>
-  style === "none" ? [] : groupWords(words.filter((w) => w.e > start && w.s < end && !isFiller(w.t)), STYLES[style].words, STYLES[style].chars);
+export const captionGroups = (words: Word[], style: CaptionStyle) => (style === "none" ? [] : groupWords(words, STYLES[style].words, STYLES[style].chars));
 
 type Line = { items: { w: Word; width: number }[]; width: number };
 const wrap = (ctx: Ctx, words: Word[], max: number, gap: number): Line[] => {
@@ -85,6 +85,7 @@ function drawCaption(ctx: Ctx, group: Group, t: number, W: number, H: number, y:
   const leading = size * (style === "boxed" ? 1.5 : 1.14);
   const height = lines.length * leading;
   const rtl = RTL.test(group.words.map((w) => w.t).join(""));
+  ctx.direction = rtl ? "rtl" : "ltr"; // otherwise full stops land on the wrong side, and the page's own direction leaks in
 
   // The whole group pops in once; the spoken word pops on top of that.
   const age = t - group.s;
@@ -181,7 +182,7 @@ function drawWatermark(ctx: Ctx, W: number, H: number) {
   const u = Math.min(W, H) / 1080, size = 40 * u, y = H * (H > W ? 0.885 : 0.92);
   ctx.save();
   ctx.font = `800 ${size}px ${PLAIN}`;
-  ctx.textBaseline = "middle";
+  ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.direction = "ltr";
   const label = "made with Loudcut", width = ctx.measureText(label).width + size * 1.75, x = (W - width) / 2;
   drawMark(ctx, x, y - size * 0.7, size * 1.4);
   shadow(ctx, size);
@@ -190,15 +191,48 @@ function drawWatermark(ctx: Ctx, W: number, H: number) {
   ctx.restore();
 }
 
-export type Scene = { clip: Clip; plan: Plan | null; groups: Group[]; watermark: boolean; logo?: CanvasImageSource & { width: number; height: number } };
+type Picture = CanvasImageSource & { width: number; height: number };
+/** `beats` are the seconds where a new sentence starts, for the zoom cuts. Captions are timed in finished-clip seconds. */
+export type Scene = { clip: Clip; plan: Plan | null; groups: Group[]; beats?: number[]; watermark: boolean; logo?: Picture; cardPicture?: Picture };
+
+/** Captions for a clip, timed to the finished video. */
+export function sceneWords(clip: Clip, words: Word[], spans: Span[], map: (src: number) => number): Word[] {
+  if (clip.dub?.made) return clip.dub.made.words;
+  return words.filter((w) => w.e > clip.start && w.s < clip.end && !isFiller(w.t)).map((w) => ({ t: w.t, s: map(w.s), e: Math.max(map(w.s) + 0.05, map(w.e)) }));
+}
+export const beatsOf = (words: Word[]) => words.filter((_, i) => i && /[.!?؟…。]["')\]]?$/.test(words[i - 1].t)).map((w) => w.s);
 
 /** Draws one finished frame. The preview and the export both use this, so they always match. */
 export function drawFrame(ctx: Ctx, src: Source, sw: number, sh: number, t: number, elapsed: number, scene: Scene) {
   const { clip, plan } = scene;
   const [W, H] = SIZES[clip.aspect];
   ctx.imageSmoothingQuality = "high";
-  const layout = plan?.layout ?? "fit";
-  if (clip.aspect === "16:9" && sw / sh > 1.7) {
+  const zoom = clip.punch && (scene.beats?.filter((b) => b <= elapsed).length ?? 0) % 2 ? 1.14 : 1;
+  ctx.save();
+  if (zoom > 1 || clip.mirror) { ctx.translate(W / 2, H * 0.4); ctx.scale(clip.mirror ? -zoom : zoom, zoom); ctx.translate(-W / 2, -H * 0.4); }
+  drawPicture(ctx, src, sw, sh, t, plan, clip.aspect);
+  ctx.restore();
+  if (clip.look && clip.look !== "none") tint(ctx, W, H, clip.look);
+  drawHeadline(ctx, clip.headline, W, H, elapsed);
+  if (clip.captions !== "none") {
+    const group = scene.groups.find((g) => elapsed >= g.s - 0.02 && elapsed < g.e);
+    // In a split view the captions sit on the seam, where they cover neither face.
+    const y = plan?.layout === "split" && H > W && Math.abs(clip.captionY - 0.68) < 0.01 ? 0.5 : clip.captionY;
+    if (group) drawCaption(ctx, group, elapsed, W, H, y, clip.captions, clip.accent);
+  }
+  drawLogo(ctx, W, H, scene.logo);
+  if (scene.watermark) drawWatermark(ctx, W, H);
+}
+
+function drawLogo(ctx: Ctx, W: number, H: number, logo?: Picture) {
+  if (!logo) return;
+  const box = Math.min(W, H) * 0.15, k = Math.min(box / logo.width, box / logo.height);
+  ctx.drawImage(logo, W * 0.055, H * (H > W ? 0.045 : 0.05), logo.width * k, logo.height * k);
+}
+
+function drawPicture(ctx: Ctx, src: Source, sw: number, sh: number, t: number, plan: Plan | null, aspect: Aspect) {
+  const [W, H] = SIZES[aspect], layout = plan?.layout ?? "fit";
+  if (aspect === "16:9" && sw / sh > 1.7) {
     ctx.drawImage(src, 0, 0, sw, sh, 0, 0, W, H);
   } else if (layout === "split" && plan && plan.people.length === 2) {
     const wide = W > H;
@@ -209,7 +243,7 @@ export function drawFrame(ctx: Ctx, src: Source, sw: number, sh: number, t: numb
     });
     ctx.fillStyle = "#FFF7FA";
     if (wide) ctx.fillRect(W / 2 - 4, 0, 8, H); else ctx.fillRect(0, H / 2 - 4, W, 8);
-  } else if (layout === "fit") {
+  } else if (layout === "fit" && Math.abs(sw / sh - W / H) > 0.02) {
     // Blurred copy behind, whole picture in front. Drawn tiny then scaled, which is far cheaper than a filter.
     const small = scratch(Math.round(W / 30), Math.round(H / 30));
     const c = crop({ t, x: 0.5, y: 0.5, h: 1, cut: false }, sw, sh, W / H, 1);
@@ -224,19 +258,52 @@ export function drawFrame(ctx: Ctx, src: Source, sw: number, sh: number, t: numb
     const c = crop(shotAt(plan?.people[0], t), sw, sh, W / H);
     ctx.drawImage(src, c.x, c.y, c.w, c.h, 0, 0, W, H);
   }
-  drawHeadline(ctx, clip.headline, W, H, elapsed);
-  if (clip.captions !== "none") {
-    const group = scene.groups.find((g) => t >= g.s - 0.02 && t < g.e);
-    // In a split view the captions sit on the seam, where they cover neither face.
-    const y = layout === "split" && H > W && Math.abs(clip.captionY - 0.68) < 0.01 ? 0.5 : clip.captionY;
-    if (group) drawCaption(ctx, group, t, W, H, y, clip.captions, clip.accent);
-  }
-  if (scene.logo) {
-    const box = Math.min(W, H) * 0.15, k = Math.min(box / scene.logo.width, box / scene.logo.height);
-    ctx.drawImage(scene.logo, W * 0.055, H * (H > W ? 0.045 : 0.05), scene.logo.width * k, scene.logo.height * k);
-  }
-  if (scene.watermark) drawWatermark(ctx, W, H);
 }
+
+// Color looks made with blend modes, because Safari has no canvas filters.
+const LOOKS: Record<Exclude<Look, "none">, [GlobalCompositeOperation, string][]> = {
+  warm: [["soft-light", "rgba(255,150,50,.42)"], ["multiply", "rgba(255,238,214,.6)"]],
+  cool: [["soft-light", "rgba(60,130,255,.38)"], ["screen", "rgba(20,40,70,.35)"]],
+  vivid: [["saturation", "rgba(255,0,40,.28)"], ["overlay", "rgba(255,255,255,.12)"]],
+  mono: [["saturation", "rgba(128,128,128,1)"], ["overlay", "rgba(255,255,255,.12)"]],
+  night: [["multiply", "rgba(120,120,190,.75)"], ["soft-light", "rgba(30,20,90,.5)"]],
+};
+export function tint(ctx: Ctx, W: number, H: number, look: Exclude<Look, "none">) {
+  ctx.save();
+  for (const [mode, color] of LOOKS[look]) { ctx.globalCompositeOperation = mode; ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+
+/** The closing screen: what it is and what to do next. */
+export function drawCard(ctx: Ctx, W: number, H: number, age: number, card: Card, accent: string, picture?: Picture, logo?: Picture, watermark = false) {
+  const u = Math.min(W, H) / 1080, enter = easeOut(Math.min(1, age / 0.3)), rtl = RTL.test(card.title + card.button), tall = H > W;
+  ctx.save();
+  ctx.fillStyle = accent; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.direction = rtl ? "rtl" : "ltr";
+  let y = H * (picture ? (tall ? 0.6 : 0.66) : 0.44);
+  if (picture) {
+    const box = Math.min(W * 0.72, H * (tall ? 0.42 : 0.46)), k = Math.min(box / picture.width, box / picture.height) * (0.86 + 0.14 * enter), w = picture.width * k, h = picture.height * k;
+    ctx.save(); round(ctx, (W - w) / 2, H * (tall ? 0.31 : 0.3) - h / 2, w, h, 44 * u); ctx.clip(); ctx.drawImage(picture, (W - w) / 2, H * (tall ? 0.31 : 0.3) - h / 2, w, h); ctx.restore();
+  }
+  const dark = luma(accent) > 0.45 ? "#2E0713" : "#FFF7FA", light = dark === "#2E0713" ? "#FFF7FA" : "#2E0713";
+  let size = 104 * u;
+  ctx.font = `400 ${size}px ${LOUD}`;
+  let lines = wrap(ctx, card.title.split(/\s+/).map((t) => ({ t, s: 0, e: 0 })), W * 0.86, size * 0.26);
+  if (lines.length > 3) { size *= 0.72; ctx.font = `400 ${size}px ${LOUD}`; lines = wrap(ctx, card.title.split(/\s+/).map((t) => ({ t, s: 0, e: 0 })), W * 0.86, size * 0.26).slice(0, 4); }
+  ctx.fillStyle = dark; ctx.globalAlpha = enter;
+  for (const l of lines) { y += size * 1.08; ctx.fillText(l.items.map((x) => x.w.t).join(" "), W / 2, y); }
+  if (card.button.trim()) {
+    const b = 50 * u; ctx.font = `700 ${b}px ${PLAIN}`;
+    const w = Math.min(W * 0.88, ctx.measureText(card.button).width + b * 2.2), pulse = 1 + 0.03 * Math.sin(age * 6);
+    ctx.translate(W / 2, y + b * 2.3); ctx.scale(pulse, pulse);
+    ctx.fillStyle = dark; round(ctx, -w / 2, -b * 1.05, w, b * 2.1, b * 0.55); ctx.fill();
+    ctx.fillStyle = light; ctx.fillText(card.button, 0, b * 0.35, W * 0.8);
+  }
+  ctx.restore();
+  drawLogo(ctx, W, H, logo);
+  if (watermark) drawWatermark(ctx, W, H);
+}
+const luma = (hex: string) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 
 let pad: { canvas: OffscreenCanvas; ctx: OffscreenCanvasRenderingContext2D } | undefined;
 function scratch(w: number, h: number) {

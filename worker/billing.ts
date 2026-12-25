@@ -1,7 +1,7 @@
 import { Hono } from "hono";
-import { FOUNDING, type Interval, type PlanId } from "../lib/plans";
-import { mails, queue } from "./email";
-import { count, foundingLeft, limit, need, now, Oops, saveSetting, setting, site, subscription, type App, type Env, type User } from "./lib";
+import { isPaid, PLANS, type Interval, type PlanId } from "../lib/plans";
+import { queue } from "./email";
+import { count, launchLeft, limit, need, now, Oops, saveSetting, setting, site, subscription, type App, type Env, type User } from "./lib";
 import { polar } from "./polar";
 
 /** What the app needs from a payment company. Polar implements it today; Stripe can be added beside it. */
@@ -13,7 +13,7 @@ export type PaymentEvent =
   | { kind: "subscription"; id: string; type: string; update: SubscriptionUpdate }
   | { kind: "payment"; id: string; type: string; payment: { id: string; userId: string | null; amount: number; refunded: number; at: number } }
   | { kind: "other"; id: string; type: string };
-export type Catalog = { products: Record<string, { plan: PlanId; interval: Interval }>; founding?: string };
+export type Catalog = { products: Record<string, { plan: PlanId; interval: Interval }>; launch?: string };
 export interface Provider {
   name: string;
   ready(env: Env): boolean;
@@ -31,16 +31,16 @@ export const catalog = async (env: Env): Promise<Catalog | null> => JSON.parse((
 billing.post("/checkout", async (c) => {
   const user = need(c);
   await limit(c, "checkout", 20, 3600, user.id);
-  const { plan, interval, founding } = await c.req.json<{ plan: PlanId; interval: Interval; founding?: boolean }>();
-  if (!(plan === "creator" || plan === "pro") || !(interval === "month" || interval === "year")) throw new Oops(400, "Choose a plan first.");
+  const { plan, interval, launch, lang } = await c.req.json<{ plan: PlanId; interval: Interval; launch?: boolean; lang?: string }>();
+  if (!isPaid(plan) || !(interval === "month" || interval === "year")) throw new Oops(400, "Choose a plan first.");
   const list = await catalog(c.env);
   if (!list || !provider.ready(c.env)) throw new Oops(503, "Paid plans open soon. Your free exports work today.", "billing-off");
   if (await subscription(c.env, user.id)) throw new Oops(409, "You already have a plan. Change it from your account page.", "has-plan");
   const product = Object.entries(list.products).find(([, p]) => p.plan === plan && p.interval === interval)?.[0];
   if (!product) throw new Oops(503, "This plan isn't available right now.");
-  const useFounding = founding && plan === FOUNDING.plan && interval === "year" && list.founding && (await foundingLeft(c.env)) > 0;
+  const half = launch && interval === "month" && list.launch && (await launchLeft(c.env)) > 0, home = site(c) + (lang === "fr" || lang === "ar" ? `/${lang}` : "");
   const url = await provider.checkout(c.env, {
-    product, discount: useFounding ? list.founding : undefined, user, success: `${site(c)}/account?paid=1`, back: `${site(c)}/pricing`,
+    product, discount: half ? list.launch : undefined, user, success: `${home}/account?paid=1`, back: `${home}/pricing`,
   });
   await count(c.env, "checkout");
   return c.json({ url });
@@ -49,7 +49,7 @@ billing.post("/checkout", async (c) => {
 billing.post("/portal", async (c) => {
   const user = need(c);
   if (!(await c.env.DB.prepare("SELECT 1 FROM subscriptions WHERE user_id = ?").bind(user.id).first())) throw new Oops(404, "There's no paid plan on this account yet.");
-  return c.json({ url: await provider.portal(c.env, user, `${site(c)}/account`) });
+  return c.json({ url: await provider.portal(c.env, user, `${site(c)}${user.lang === "en" ? "" : `/${user.lang}`}/account`) });
 });
 
 export const webhook = new Hono<App>().post("/polar", async (c) => {
@@ -83,10 +83,10 @@ async function applySubscription(env: Env, home: string, type: string, u: Subscr
     .bind(u.id, user.id, provider.name, u.plan, u.interval, u.status, u.amount, u.periodEnd, u.canceling ? 1 : 0, u.founding ? 1 : 0, u.startedAt, u.updatedAt).run();
   const was = before?.status ?? "", live = (s: string) => s === "active" || s === "trialing";
   if (live(u.status) && !live(was) && was !== "past_due") {
-    await env.DB.prepare("UPDATE emails SET tries = 9, error = 'bought a plan' WHERE user_id = ? AND sent_at IS NULL AND kind IN ('welcome','nudge','open','left','limit','founding')").bind(user.id).run();
-    await queue(env, home, "paid", user, mails.paid(home, u.plan)); await count(env, "paid"); }
-  if (u.status === "past_due" && was !== "past_due") await queue(env, home, "failed", user, mails.failed(home));
-  if (u.canceling && !before?.canceling && live(u.status)) { await queue(env, home, "canceled", user, mails.canceled(home, u.periodEnd)); await count(env, "canceled"); }
+    await env.DB.prepare("UPDATE emails SET tries = 9, error = 'bought a plan' WHERE user_id = ? AND sent_at IS NULL AND kind IN ('welcome','nudge','open','left','limit','launch')").bind(user.id).run();
+    await queue(env, home, "paid", user, { plan: PLANS[u.plan].name, exports: PLANS[u.plan].exports }); await count(env, "paid"); }
+  if (u.status === "past_due" && was !== "past_due") await queue(env, home, "failed", user);
+  if (u.canceling && !before?.canceling && live(u.status)) { await queue(env, home, "canceled", user, { until: u.periodEnd }); await count(env, "canceled"); }
 }
 
 export async function setupBilling(env: Env, home: string) {

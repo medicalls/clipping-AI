@@ -1,3 +1,4 @@
+import { msg } from "@/lib/msg";
 import { AudioSample, AudioSampleSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, canEncodeAudio, getFirstEncodableVideoCodec } from "mediabunny";
 import { registerAacEncoder } from "@mediabunny/aac-encoder";
 
@@ -7,7 +8,7 @@ export async function openOutput(canvas: OffscreenCanvas, audio: { rate: number;
   const { width, height } = canvas;
   const bitrate = Math.round(width * height * 4.2);
   const codec = await getFirstEncodableVideoCodec(["avc", "hevc", "av1", "vp9"], { width, height, bitrate });
-  if (!codec) throw new Error("This browser can't create video files. Open Loudcut in a current version of Chrome, Edge or Safari.");
+  if (!codec) throw new Error(msg("This browser can't create video files. Open Loudcut in a current version of Chrome, Edge or Safari."));
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
   const video = new CanvasSource(canvas, { codec, bitrate, keyFrameInterval: 2 });
   output.addVideoTrack(video, { frameRate: FPS });

@@ -7,6 +7,7 @@ const isolation = [
 
 const config: NextConfig = {
   output: "export",
+  experimental: { globalNotFound: true }, // each language has its own root layout
   images: { unoptimized: true },
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
   // Only used by `next dev`. In production public/_headers and the Worker do the same jobs.

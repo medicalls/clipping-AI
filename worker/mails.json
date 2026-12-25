@@ -1,0 +1,335 @@
+{
+ "en": {
+  "code": {
+   "subject": "{code} is your Loudcut code",
+   "title": "Your sign-in code",
+   "body": [
+    "{code}",
+    "It works for 10 minutes. If you didn't ask for it, ignore this email and nothing will happen."
+   ]
+  },
+  "welcome": {
+   "subject": "Feed me a video",
+   "title": "Feed me a video",
+   "body": [
+    "Welcome to Loudcut. Pick one long video you already have. Drop it in and you'll see the best moments, each with a reason. Your video stays on your device.",
+    "No video? Type a topic, or add photos of a product, and I'll make one from that."
+   ],
+   "button": "Open the studio"
+  },
+  "nudge": {
+   "subject": "Got a video from last month?",
+   "title": "An old video works well",
+   "body": [
+    "You don't need to record anything new. An old podcast, webinar or stream works well, as long as people are talking.",
+    "If something didn't work when you tried, reply and tell me what happened."
+   ],
+   "button": "Try an old video"
+  },
+  "open": {
+   "subject": "Three ways to open that clip",
+   "title": "Three ways to open that clip",
+   "body": [
+    "Start in the middle. Say the strange bit first. Or ask a question and answer it last.",
+    "Change the opening of your clip and post both versions a few days apart."
+   ],
+   "button": "Open my clips"
+  },
+  "left": {
+   "subject": "One free export left this month",
+   "title": "One free export left",
+   "body": [
+    "You've exported {used} clips. Your free plan has one more this month, then starts again on the 1st. Creator is ${creator} a month, with no watermark and no credits to count."
+   ],
+   "button": "See plans"
+  },
+  "launch": {
+   "subject": "Half price for your first two months",
+   "title": "Half price for your first two months",
+   "body": [
+    "The first {seats} customers pay half for two months on any monthly plan. Creator comes to ${half} a month, then ${creator}. You can cancel any time. Reply to this email and I'll answer it myself.",
+    "{founder}"
+   ],
+   "button": "Get half price"
+  },
+  "limit": {
+   "subject": "You've used this month's free exports",
+   "title": "That's all for this month",
+   "body": [
+    "Your free exports come back on the 1st. If you'd rather not wait, Creator gives you {exports} a month without the Loudcut mark, for ${creator} a month or ${creatorYear} a year.",
+    "Or share your link. Each friend who exports a clip gives you both {bonus} more free exports a month: {link}"
+   ],
+   "button": "See plans"
+  },
+  "paid": {
+   "subject": "{plan} is on",
+   "title": "You're on {plan}",
+   "body": [
+    "You now have {exports} exports a month with no Loudcut mark. Clips you already made can be exported again without it.",
+    "The receipt comes separately from Polar, who handles our payments. You can change or cancel your plan from your account page at any time."
+   ],
+   "button": "Open the studio"
+  },
+  "failed": {
+   "subject": "Your payment didn't go through",
+   "title": "Your card was declined",
+   "body": [
+    "The bank turned down your last Loudcut payment. It will be tried again over the next days, and your plan keeps working for now.",
+    "Updating the card usually fixes it."
+   ],
+   "button": "Update your card"
+  },
+  "canceled": {
+   "subject": "Your plan is canceled",
+   "title": "Canceled, and nothing more to pay",
+   "body": [
+    "You keep everything until {until}. After that you're on the free plan, and you won't be charged again.",
+    "If something was missing or didn't work, reply and tell me. It decides what gets built next."
+   ],
+   "button": "Change your mind"
+  },
+  "renewal": {
+   "subject": "Your yearly plan renews on {on}",
+   "title": "A heads-up before you're charged",
+   "body": [
+    "Your Loudcut plan renews on {on} for ${amount}, plus tax where it applies.",
+    "Want to keep going? There's nothing to do. If not, cancel in one click before that date."
+   ],
+   "button": "Manage your plan"
+  },
+  "pilot": {
+   "subject": "Your autopilot runs out of videos on {on}",
+   "title": "Time to refill your calendar",
+   "body": [
+    "The last video scheduled for “{name}” goes out on {on}. Open Loudcut on a computer and it makes the next ones for you."
+   ],
+   "button": "Make the next videos"
+  },
+  "_layout": {
+   "tagline": "Long videos in. Best bits out.",
+   "stop": "Stop these tips"
+  }
+ },
+ "fr": {
+  "code": {
+   "subject": "{code} est ton code Loudcut",
+   "title": "Ton code de connexion",
+   "body": [
+    "{code}",
+    "Il est valable 10 minutes. Si tu n'as rien demandé, ignore cet e-mail : il ne se passera rien."
+   ]
+  },
+  "welcome": {
+   "subject": "Donne-moi une vidéo",
+   "title": "Donne-moi une vidéo",
+   "body": [
+    "Bienvenue sur Loudcut. Prends une longue vidéo que tu as déjà et dépose-la. Tu verras les meilleurs moments, chacun avec une raison. Ta vidéo reste sur ton appareil.",
+    "Pas de vidéo ? Écris un sujet, ou ajoute des photos d'un produit, et j'en ferai une à partir de ça."
+   ],
+   "button": "Ouvrir le studio"
+  },
+  "nudge": {
+   "subject": "Tu as une vidéo du mois dernier ?",
+   "title": "Une ancienne vidéo fait très bien l'affaire",
+   "body": [
+    "Pas besoin de filmer quoi que ce soit. Un ancien podcast, un webinaire ou un live convient très bien, tant que des gens y parlent.",
+    "Si quelque chose n'a pas marché quand tu as essayé, réponds-moi et raconte-moi ce qui s'est passé."
+   ],
+   "button": "Essayer une ancienne vidéo"
+  },
+  "open": {
+   "subject": "Trois façons de commencer ce clip",
+   "title": "Trois façons de commencer ce clip",
+   "body": [
+    "Commence au milieu. Dis la phrase bizarre en premier. Ou pose une question et réponds-y à la fin.",
+    "Change le début de ton clip et publie les deux versions à quelques jours d'écart."
+   ],
+   "button": "Ouvrir mes clips"
+  },
+  "left": {
+   "subject": "Plus qu'un export gratuit ce mois-ci",
+   "title": "Plus qu'un export gratuit",
+   "body": [
+    "Clips exportés : {used}. Ton offre gratuite en comprend encore un ce mois-ci, puis repart de zéro le 1er. Creator coûte {creator} $ par mois, sans filigrane ni crédits à compter."
+   ],
+   "button": "Voir les offres"
+  },
+  "launch": {
+   "subject": "Moitié prix pendant deux mois",
+   "title": "Moitié prix pendant tes deux premiers mois",
+   "body": [
+    "Les {seats} premiers clients paient moitié prix pendant deux mois sur toutes les offres mensuelles. Creator revient à {half} $ par mois, puis {creator} $. Tu peux annuler à tout moment. Réponds à cet e-mail et je te répondrai personnellement.",
+    "{founder}"
+   ],
+   "button": "Profiter du demi-tarif"
+  },
+  "limit": {
+   "subject": "Tu as utilisé tes exports gratuits du mois",
+   "title": "C'est tout pour ce mois-ci",
+   "body": [
+    "Tes exports gratuits reviennent le 1er. Si tu préfères ne pas attendre, Creator t'en donne {exports} par mois sans le logo Loudcut, pour {creator} $ par mois ou {creatorYear} $ par an.",
+    "Ou partage ton lien. Chaque ami qui exporte un clip vous rapporte à tous les deux {bonus} exports gratuits de plus par mois : {link}"
+   ],
+   "button": "Voir les offres"
+  },
+  "paid": {
+   "subject": "L'offre {plan} est activée",
+   "title": "Te voilà sur l'offre {plan}",
+   "body": [
+    "Tu as maintenant {exports} exports par mois sans le logo Loudcut. Tu peux réexporter sans logo les clips que tu as déjà faits.",
+    "Le reçu arrive séparément de Polar, qui gère nos paiements. Tu peux changer d'offre ou l'annuler à tout moment depuis ta page de compte."
+   ],
+   "button": "Ouvrir le studio"
+  },
+  "failed": {
+   "subject": "Ton paiement n'est pas passé",
+   "title": "Ta carte a été refusée",
+   "body": [
+    "La banque a refusé ton dernier paiement Loudcut. Il sera retenté dans les prochains jours, et ton offre reste active pour l'instant.",
+    "Mettre la carte à jour suffit en général."
+   ],
+   "button": "Mettre ma carte à jour"
+  },
+  "canceled": {
+   "subject": "Ton offre est annulée",
+   "title": "C'est annulé, tu n'as plus rien à payer",
+   "body": [
+    "Tu gardes tout jusqu'au {until}. Ensuite, tu passes à l'offre gratuite et plus rien ne te sera facturé.",
+    "S'il manquait quelque chose ou si quelque chose ne marchait pas, réponds-moi et dis-le-moi. C'est ce qui décide de la suite."
+   ],
+   "button": "Changer d'avis"
+  },
+  "renewal": {
+   "subject": "Ton offre annuelle se renouvelle le {on}",
+   "title": "On te prévient avant de te débiter",
+   "body": [
+    "Ton offre Loudcut se renouvelle le {on} pour {amount} $, plus les taxes éventuelles.",
+    "Tu veux continuer ? Tu n'as rien à faire. Sinon, annule en un clic avant cette date."
+   ],
+   "button": "Gérer mon offre"
+  },
+  "pilot": {
+   "subject": "Ton pilote automatique n'aura plus de vidéos le {on}",
+   "title": "C'est le moment de remplir ton calendrier",
+   "body": [
+    "La dernière vidéo programmée pour « {name} » sort le {on}. Ouvre Loudcut sur un ordinateur et il te prépare les suivantes."
+   ],
+   "button": "Préparer les prochaines vidéos"
+  },
+  "_layout": {
+   "tagline": "Tes longues vidéos. Leurs meilleurs moments.",
+   "stop": "Ne plus recevoir ces conseils"
+  }
+ },
+ "ar": {
+  "code": {
+   "subject": "{code} هو رمز الدخول إلى Loudcut",
+   "title": "رمز تسجيل الدخول",
+   "body": [
+    "{code}",
+    "الرمز صالح لمدة 10 دقائق. إن لم تطلبه، تجاهل هذه الرسالة ولن يحدث شيء."
+   ]
+  },
+  "welcome": {
+   "subject": "أعطني فيديو",
+   "title": "أعطني فيديو",
+   "body": [
+    "أهلاً بك في Loudcut. اختر فيديو طويلاً لديك وأضفه، وسترى أفضل اللحظات ومع كل لحظة سبب اختيارها. الفيديو يبقى على جهازك.",
+    "ليس لديك فيديو؟ اكتب موضوعاً أو أضف صوراً لمنتج، وسأصنع لك فيديو منها."
+   ],
+   "button": "افتح الاستوديو"
+  },
+  "nudge": {
+   "subject": "هل لديك فيديو من الشهر الماضي؟",
+   "title": "فيديو قديم يفي بالغرض",
+   "body": [
+    "لا تحتاج إلى تصوير شيء جديد. بودكاست قديم أو ندوة أو بث مباشر يكفي، ما دام فيه أشخاص يتحدثون.",
+    "إن لم يعمل شيء عندما جرّبت، ردّ على هذه الرسالة وأخبرني بما حدث."
+   ],
+   "button": "جرّب فيديو قديماً"
+  },
+  "open": {
+   "subject": "ثلاث طرق لبداية هذا المقطع",
+   "title": "ثلاث طرق لبداية هذا المقطع",
+   "body": [
+    "ابدأ من المنتصف. أو قل الجملة الغريبة أولاً. أو اطرح سؤالاً وأجب عنه في النهاية.",
+    "غيّر بداية مقطعك وانشر النسختين بفارق بضعة أيام."
+   ],
+   "button": "افتح مقاطعي"
+  },
+  "left": {
+   "subject": "بقي لك تصدير مجاني واحد هذا الشهر",
+   "title": "بقي تصدير مجاني واحد",
+   "body": [
+    "عدد المقاطع التي صدّرتها: {used}. بقي لك في الخطة المجانية تصدير واحد هذا الشهر، ثم يبدأ العدّ من جديد في اليوم الأول من الشهر القادم. خطة Creator مقابل {creator} دولاراً شهرياً، بلا علامة مائية ولا رصيد تحسبه."
+   ],
+   "button": "اطّلع على الخطط"
+  },
+  "launch": {
+   "subject": "نصف السعر لأول شهرين",
+   "title": "نصف السعر لأول شهرين",
+   "body": [
+    "أول {seats} عميل يدفعون نصف السعر لمدة شهرين على أي خطة شهرية. تصبح خطة Creator مقابل {half} دولاراً شهرياً، ثم {creator} دولاراً. يمكنك الإلغاء في أي وقت. ردّ على هذه الرسالة وسأجيبك بنفسي.",
+    "{founder}"
+   ],
+   "button": "احصل على نصف السعر"
+  },
+  "limit": {
+   "subject": "استخدمت كل التصديرات المجانية لهذا الشهر",
+   "title": "هذا كل شيء لهذا الشهر",
+   "body": [
+    "تعود تصديراتك المجانية في اليوم الأول من الشهر القادم. إن لم ترغب في الانتظار، تمنحك خطة Creator {exports} تصديراً في الشهر بدون علامة Loudcut، مقابل {creator} دولاراً شهرياً أو {creatorYear} دولاراً سنوياً.",
+    "أو شارك رابطك. كل صديق يصدّر مقطعاً يمنح كلاً منكما تصديرات مجانية إضافية كل شهر (عددها {bonus}): {link}"
+   ],
+   "button": "اطّلع على الخطط"
+  },
+  "paid": {
+   "subject": "تم تفعيل خطة {plan}",
+   "title": "أنت الآن على خطة {plan}",
+   "body": [
+    "لديك الآن {exports} تصديراً في الشهر بدون علامة Loudcut. ويمكنك إعادة تصدير مقاطعك السابقة بدونها.",
+    "يصلك الإيصال في رسالة منفصلة من Polar التي تدير مدفوعاتنا. يمكنك تغيير خطتك أو إلغاؤها في أي وقت من صفحة حسابك."
+   ],
+   "button": "افتح الاستوديو"
+  },
+  "failed": {
+   "subject": "لم تتم عملية الدفع",
+   "title": "رُفضت بطاقتك",
+   "body": [
+    "رفض البنك آخر دفعة لك في Loudcut. ستُعاد المحاولة خلال الأيام القادمة، وخطتك ما زالت تعمل حالياً.",
+    "عادةً يكفي تحديث بيانات البطاقة."
+   ],
+   "button": "حدّث بطاقتك"
+  },
+  "canceled": {
+   "subject": "أُلغيت خطتك",
+   "title": "تم الإلغاء، ولا شيء عليك دفعه",
+   "body": [
+    "تحتفظ بكل شيء حتى {until}. بعد ذلك تنتقل إلى الخطة المجانية ولن يُخصم منك أي مبلغ.",
+    "إن كان هناك شيء ناقص أو لم يعمل، ردّ وأخبرني. رأيك يحدد ما سنبنيه لاحقاً."
+   ],
+   "button": "تراجع عن الإلغاء"
+  },
+  "renewal": {
+   "subject": "تتجدد خطتك السنوية في {on}",
+   "title": "تنبيه قبل خصم المبلغ",
+   "body": [
+    "تتجدد خطتك في Loudcut في {on} مقابل {amount} دولاراً، إضافة إلى الضريبة إن وُجدت.",
+    "تريد الاستمرار؟ لا يلزمك فعل شيء. وإن لم ترغب، فألغِ بنقرة واحدة قبل هذا التاريخ."
+   ],
+   "button": "إدارة خطتك"
+  },
+  "pilot": {
+   "subject": "تنتهي فيديوهات النشر التلقائي في {on}",
+   "title": "حان وقت ملء جدولك",
+   "body": [
+    "آخر فيديو مجدول في «{name}» يُنشر في {on}. افتح Loudcut على جهاز كمبيوتر وسيصنع لك الفيديوهات التالية."
+   ],
+   "button": "اصنع الفيديوهات التالية"
+  },
+  "_layout": {
+   "tagline": "فيديو طويل يدخل. أحلى اللقطات تخرج.",
+   "stop": "إيقاف هذه النصائح"
+  }
+ }
+}

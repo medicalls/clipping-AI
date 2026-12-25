@@ -1,5 +1,6 @@
 import type { Context } from "hono";
-import { BRAND, exportLimit, FOUNDING, PLANS, type PlanId } from "../lib/plans";
+import { BRAND, exportLimit, LAUNCH, PLANS, type PlanId } from "../lib/plans";
+import { isLang, msg, type Lang } from "../lib/msg";
 
 export type Env = {
   DB: D1Database; ASSETS: Fetcher; AI?: Ai;
@@ -8,11 +9,11 @@ export type Env = {
   GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string;
   POLAR_ACCESS_TOKEN?: string; POLAR_SANDBOX?: string; POLAR_API?: string;
   PEXELS_API_KEY?: string;
-  AI_URL?: string; AI_KEY?: string; AI_MODEL?: string; // any OpenAI-compatible service, instead of Workers AI
+  AI_URL?: string; AI_KEY?: string; AI_MODEL?: string; YOUTUBE?: string; GOOGLE_API?: string; PICTURE_URL?: string; // any OpenAI-compatible service, instead of Workers AI
 };
 export type User = {
   id: string; email: string; name: string; created_at: number; admin: number; comp_plan: PlanId | null; profile: string;
-  referral_code: string; referred_by: string | null; tips: number;
+  referral_code: string; referred_by: string | null; tips: number; lang: Lang;
 };
 export type App = { Bindings: Env; Variables: { user: User | null } };
 export type C = Context<App>;
@@ -56,16 +57,17 @@ export async function setting(env: Env, key: string) {
 export const saveSetting = (env: Env, key: string, value: string) =>
   env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key, value).run();
 
-export async function foundingLeft(env: Env) {
+/** Places left in the launch offer. The column keeps its first name, founding. */
+export async function launchLeft(env: Env) {
   const row = await env.DB.prepare("SELECT COUNT(*) n FROM subscriptions WHERE founding = 1").first<{ n: number }>();
-  return Math.max(0, FOUNDING.seats - (row?.n ?? 0));
+  return Math.max(0, LAUNCH.seats - (row?.n ?? 0));
 }
 
-export type Sub = { id: string; plan: PlanId; interval: string; status: string; amount: number; period_end: number; canceling: number; founding: number };
+export type Sub = { id: string; plan: PlanId; interval: string; status: string; amount: number; period_end: number; canceling: number; founding: number; started_at: number };
 const GRACE = 3 * DAY; // renewals can arrive a little after the period ends
 
 export async function subscription(env: Env, userId: string) {
-  return env.DB.prepare("SELECT * FROM subscriptions WHERE user_id = ? AND status IN ('active','trialing','past_due') AND period_end > ? ORDER BY CASE plan WHEN 'pro' THEN 0 ELSE 1 END LIMIT 1")
+  return env.DB.prepare("SELECT * FROM subscriptions WHERE user_id = ? AND status IN ('active','trialing','past_due') AND period_end > ? ORDER BY amount DESC LIMIT 1")
     .bind(userId, now() - GRACE).first<Sub>();
 }
 
@@ -81,6 +83,8 @@ export async function standing(env: Env, user: User) {
     plan, sub, referrals: refs?.n ?? 0,
     clips: { used: n("clip"), limit: exportLimit(plan, refs?.n ?? 0, !!user.referred_by) },
     topics: { used: n("topic"), limit: PLANS[plan].topics },
+    ads: { used: n("ad"), limit: PLANS[plan].ads },
+    pictures: { used: n("picture"), limit: PLANS[plan].pictures },
   };
 }
 
@@ -92,3 +96,9 @@ export const need = (c: C): User => {
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 export { BRAND };
+export { isLang, msg, type Lang };
+
+const vault = async (env: Env) => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`channels:${env.GOOGLE_CLIENT_SECRET ?? ""}`)), "AES-GCM", false, ["encrypt", "decrypt"]);
+const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)), un64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export async function lock(env: Env, text: string) { const iv = crypto.getRandomValues(new Uint8Array(12)); return `${b64(iv)}.${b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await vault(env), new TextEncoder().encode(text))))}`; }
+export async function unlock(env: Env, text: string) { const [iv, data] = text.split("."); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: un64(iv) }, await vault(env), un64(data))); }

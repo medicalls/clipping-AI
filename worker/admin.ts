@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { isPaid } from "../lib/plans";
 import { setupBilling, catalog, provider } from "./billing";
 import { DAY, need, now, Oops, site, type App } from "./lib";
 import { refreshTrends } from "./trends";
@@ -41,7 +42,7 @@ admin.get("/users", async (c) => {
 
 admin.post("/users/:id/plan", async (c) => {
   const { plan } = await c.req.json<{ plan: string | null }>();
-  if (plan !== null && plan !== "creator" && plan !== "pro") throw new Oops(400, "Choose Creator, Pro or none.");
+  if (plan !== null && !isPaid(plan)) throw new Oops(400, "Choose a plan or none.");
   await c.env.DB.prepare("UPDATE users SET comp_plan = ? WHERE id = ?").bind(plan, c.req.param("id")).run();
   return c.json({ ok: true });
 });

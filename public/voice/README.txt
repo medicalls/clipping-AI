@@ -1,3 +1,3 @@
-en.bin is a gzipped English pronunciation list made from the dictionaries of misaki
-(https://github.com/hexgrad/misaki), Copyright hexgrad, Apache License 2.0.
-Changes: merged into one list, reduced to one main pronunciation and one verb form per word.
+Supertonic 3 by Supertone Inc. (https://huggingface.co/Supertone/supertonic-3), released under the
+BigScience Open RAIL-M licence in LICENSE.txt. The use restrictions in its Attachment A apply to everyone who uses it.
+Changes made for Loudcut: weights stored as 8-bit numbers with one scale per channel, files split for hosting.

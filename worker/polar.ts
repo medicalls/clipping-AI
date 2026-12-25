@@ -1,4 +1,4 @@
-import { BRAND, FOUNDING, PLANS, type Interval, type PlanId } from "../lib/plans";
+import { BRAND, LAUNCH, PAID, PLANS, type Interval } from "../lib/plans";
 import type { Catalog, PaymentEvent, Provider } from "./billing";
 import { Oops, type Env } from "./lib";
 
@@ -30,7 +30,7 @@ export const polar: Provider = {
 
   async setup(env, home) {
     const catalog: Catalog = { products: {} };
-    for (const plan of ["creator", "pro"] as PlanId[]) for (const interval of ["month", "year"] as Interval[]) {
+    for (const plan of PAID) for (const interval of ["month", "year"] as Interval[]) {
       // The price is part of the key: changing a price in lib/plans.ts makes a new product and leaves current customers on theirs.
       const cents = PLANS[plan][interval] * 100, key = `${plan}-${interval}-${cents}`;
       const product = (await existing(env, "/products/", key)) ?? await call(env, "POST", "/products/", {
@@ -38,14 +38,12 @@ export const polar: Provider = {
         prices: [{ amount_type: "fixed", price_amount: cents, price_currency: "usd" }], metadata: { loudcut: key },
       });
       catalog.products[product.id] = { plan, interval };
-      if (plan === FOUNDING.plan && interval === "year") {
-        const off = cents - FOUNDING.price * 100, dkey = `founding-${off}`;
-        const discount = (await existing(env, "/discounts/", dkey)) ?? await call(env, "POST", "/discounts/", {
-          name: "Founding member", type: "fixed", duration: "once", amount: off, currency: "usd", max_redemptions: FOUNDING.seats, products: [product.id], metadata: { loudcut: dkey },
-        });
-        catalog.founding = discount.id;
-      }
     }
+    const monthly = Object.entries(catalog.products).filter(([, p]) => p.interval === "month").map(([id]) => id), key = `launch-${LAUNCH.percent}-${LAUNCH.months}-${monthly.length}`;
+    const discount = (await existing(env, "/discounts/", key)) ?? await call(env, "POST", "/discounts/", {
+      name: "Launch offer", type: "percentage", basis_points: LAUNCH.percent * 100, duration: "repeating", duration_in_months: LAUNCH.months, max_redemptions: LAUNCH.seats, products: monthly, metadata: { loudcut: key },
+    });
+    catalog.launch = discount.id;
     const url = `${home}/api/webhooks/polar`;
     const hooks = await call<{ items: any[] }>(env, "GET", "/webhooks/endpoints?limit=100");
     const hook = hooks.items.find((h) => h.url === url) ?? await call(env, "POST", "/webhooks/endpoints", {
@@ -80,7 +78,7 @@ export const polar: Provider = {
           id: data.id, userId: data.customer?.external_id ?? data.metadata?.user ?? null, ...product, status: data.status, amount: data.amount,
           // A revoked subscription ends now, whatever its paid period said.
           periodEnd: Date.parse(data.ended_at ?? data.current_period_end), canceling: !!data.cancel_at_period_end,
-          founding: !!catalog.founding && data.discount_id === catalog.founding,
+          founding: !!catalog.launch && data.discount_id === catalog.launch,
           startedAt: Date.parse(data.started_at ?? data.created_at), updatedAt: Date.parse(data.modified_at ?? data.created_at),
         },
       };

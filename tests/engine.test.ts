@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { findMoments, isFiller, keepRanges, lengthOf, toElapsed, toSource } from "../lib/engine/moments";
-import { lookUp, numberWords, pronounce, readDictionary, spoken } from "../lib/engine/pronounce";
+import { findMoments, isFiller, keepRanges } from "../lib/engine/moments";
 import { plan, shotAt } from "../lib/engine/reframe";
-import type { Transcript, Word } from "../lib/engine/types";
+import { fit, lengthOf, linesOf, spansOf, toOut, toSource } from "../lib/engine/timeline";
+import type { Clip, Transcript, Word } from "../lib/engine/types";
+import { spokenText, timing, VOICE_RATE } from "../lib/engine/voice";
+import { hourIn, nextSlot } from "../lib/slots";
 import { textOf, json } from "../worker/ai";
 import { safePath } from "../worker/auth";
 import { verify } from "../worker/polar";
@@ -21,8 +21,8 @@ describe("moments", () => {
   it("offers a very short video whole", () => expect(findMoments(talk(["Hi there."]))).toHaveLength(1));
   it("cuts pauses and ums, and maps time both ways", () => {
     const w: Word[] = [{ t: "So", s: 0, e: 0.3 }, { t: "um,", s: 0.4, e: 0.7 }, { t: "yes.", s: 0.8, e: 1.1 }, { t: "Right.", s: 4, e: 4.4 }];
-    const r = keepRanges(w, 0, 5, true); expect(isFiller("um,")).toBe(true); expect(lengthOf(r)).toBeLessThan(3); expect(lengthOf(keepRanges(w, 0, 5, false))).toBeCloseTo(5);
-    const s = toSource(r, 0.9); expect(toElapsed(r, s)).toBeCloseTo(0.9);
+    const clip = { start: 0, end: 5, tighten: true } as Clip, r = spansOf(clip, w); expect(isFiller("um,")).toBe(true); expect(lengthOf(r)).toBeLessThan(3); expect(lengthOf(spansOf({ ...clip, tighten: false }, w))).toBeCloseTo(5);
+    expect(toOut(r, toSource(r, 0.9))).toBeCloseTo(0.9); expect(keepRanges(w, 0, 5, true).length).toBeGreaterThan(1);
   });
 });
 
@@ -35,11 +35,29 @@ describe("framing", () => {
 });
 
 describe("speaking", () => {
-  const dict = readDictionary(gunzipSync(readFileSync("public/voice/en.bin")).toString());
-  it.each([["$11,000", "eleven thousand dollars"], ["$1.5M", "one point five million dollars"], ["45%", "forty five percent"], ["1998", "nineteen ninety eight"], ["2005", "two thousand five"], ["21st", "twenty first"], ["3:30pm", "three thirty P M"], ["10x", "ten times"], ["$1.50", "one dollar fifty"], ["well-known", "well known"]])("says %s", (a, b) => expect(spoken(a)).toBe(b));
-  it("counts", () => expect(numberWords(1_002_013)).toBe("one million two thousand thirteen"));
-  it("changes the before a vowel and keeps the comma", () => expect(pronounce("The apple, the dog", dict).map((w) => w.sounds)).toEqual(["ði", "ˈæpᵊl,", "ðə", "dˈɔɡ."]));
-  it("always finds something to say", () => { for (const w of ["Zyntriva", "loudcut", "FBI", "ChatGPT", "xqz"]) expect(lookUp(w, dict).length).toBeGreaterThan(1); });
+  it("cleans what the voice would stumble on", () => { expect(spokenText("Salt & soap 🧼 … yes", "en")).toBe("Salt and soap. yes."); expect(spokenText("هل هذا صحيح؟", "ar")).toMatch(/؟$/); });
+  it("spreads words over the sound in order", () => {
+    const audio = new Float32Array(VOICE_RATE * 3).fill(0.2); audio.fill(0, VOICE_RATE * 1.4, VOICE_RATE * 1.7);
+    const w = timing("One two, three four.", audio); expect(w.map((x) => x.t)).toEqual(["One", "two,", "three", "four."]);
+    expect(w[1].e).toBeLessThanOrEqual(1.45); expect(w[2].s).toBeGreaterThanOrEqual(1.65); expect(w[3].e).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("dubbing", () => {
+  const w = [...words("Soap was once worth gold.", 0.5), ...words("Kings hid it in chests.", 4)], clip = { start: 0, end: 7, tighten: false } as Clip, lines = linesOf(w, clip);
+  const voice = (seconds: number) => ({ audio: new Float32Array(Math.round(seconds * VOICE_RATE)).fill(0.5), seconds, words: [{ t: "x", s: 0, e: seconds }] });
+  it("splits the speech into its sentences", () => expect(lines.map((l) => l.from)).toEqual(["Soap was once worth gold.", "Kings hid it in chests."]));
+  it("starts every new line on its own picture, even when it runs longer", () => {
+    const made = fit(clip, w, lines, [voice(6), voice(1)]);
+    expect(made.words[1].s).toBeCloseTo(toOut(made.spans, 4), 0); expect(made.words[0].e).toBeLessThanOrEqual(made.words[1].s);
+    expect(made.audio.length / VOICE_RATE).toBeCloseTo(lengthOf(made.spans), 2); expect(made.spans.every((s, i) => !i || s.o0 === made.spans[i - 1].o1)).toBe(true);
+  });
+});
+
+describe("posting times", () => {
+  const c = { every: 6, from: 9, to: 21, zone: "Asia/Dubai", start: 0 }, now = Date.UTC(2026, 0, 5, 10);
+  it("stays inside the chosen hours and keeps its distance", () => { let last: number | undefined; for (let i = 0; i < 20; i++) { const at = nextSlot(c, last, now); if (last) expect(at - last).toBeGreaterThanOrEqual(6 * 3_600_000); expect(hourIn(c.zone, at)).toBeGreaterThanOrEqual(9); expect(hourIn(c.zone, at)).toBeLessThanOrEqual(21); last = at; } });
+  it("skips missed slots instead of posting a burst", () => expect(nextSlot(c, now - 40 * 86_400_000, now)).toBeGreaterThan(now));
 });
 
 describe("server helpers", () => {

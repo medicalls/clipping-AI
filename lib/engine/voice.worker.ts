@@ -1,88 +1,101 @@
-import { AutoTokenizer, env, StyleTextToSpeech2Model, Tensor } from "@huggingface/transformers";
-import { loadRuntime, MODEL_HOST, threads } from "./runtime";
-import { pronounce, readDictionary, type Dictionary } from "./pronounce";
-import type { Word } from "./types";
+import * as ort from "onnxruntime-web/wasm";
+import { msg } from "@/lib/msg";
+import { loadRuntime, threads } from "./runtime";
+import { spokenText, timing, trim, VOICE_RATE } from "./voice";
+import type { Spoken, Word } from "./types";
 
-const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
-export const VOICE_RATE = 24000;
-export type SpeakJob = { id: string; line: string; voice: string };
-export type Spoken = { audio: Float32Array; words: Word[]; seconds: number };
+// Supertonic 3 (Supertone, Open RAIL-M), stored as 8-bit weights in public/voice. The browser widens them back once.
+export type SpeakJob = { id: string; line: string; voice: string; lang: string; speed?: number };
 
-type Loaded = { model: any; tokenizer: any; dict: Dictionary };
-let loading: Promise<Loaded> | undefined;
+type Part = { parts: string[]; bytes: number; size: number; tensors: [number[], number, number, number][] };
+type Name = "duration_predictor" | "text_encoder" | "vector_estimator" | "vocoder";
+type Index = Record<Name, Part> & { rate: number; chunk: number; dim: number; letters: Record<string, number> };
+const NAMES: Name[] = ["duration_predictor", "text_encoder", "vector_estimator", "vocoder"];
+const HOME = "/voice/", STEPS = 6;
+let loading: Promise<{ nets: Record<Name, ort.InferenceSession>; index: Index }> | undefined;
 let report: (ratio: number) => void = () => {};
 const voices = new Map<string, Promise<Float32Array>>();
 
-async function load(): Promise<Loaded> {
-  env.allowLocalModels = false;
-  env.remoteHost = MODEL_HOST;
-  env.useWasmCache = false;
-  const wasm = env.backends.onnx.wasm!;
-  Object.assign(wasm, await loadRuntime("ort-wasm-simd-threaded.asyncify"));
-  wasm.numThreads = threads();
-  const progress_callback = (p: any) => { if (p.status === "progress" && p.file.endsWith(".onnx") && p.total) report(p.loaded / p.total); };
-  const [model, tokenizer, dict] = await Promise.all([
-    StyleTextToSpeech2Model.from_pretrained(MODEL, { dtype: "q8", device: "wasm", progress_callback }),
-    AutoTokenizer.from_pretrained(MODEL),
-    fetch("/voice/en.bin").then((r) => new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).text()).then(readDictionary),
-  ]);
-  return { model, tokenizer, dict };
+const get = async (name: string) => { const r = await fetch(HOME + name).catch(() => null); if (!r?.ok) throw new Error(msg("The voice could not be downloaded. Check your connection and try again.")); return r; };
+
+async function load() {
+  Object.assign(ort.env.wasm, await loadRuntime("ort-wasm-simd-threaded"));
+  ort.env.wasm.numThreads = threads();
+  const index: Index = await (await get("voice.json")).json();
+  const total = NAMES.reduce((n, k) => n + index[k].bytes, 0);
+  let have = 0;
+  const nets = {} as Record<Name, ort.InferenceSession>;
+  for (const name of NAMES) { // one after the other, so a phone never holds two sets of weights
+    const { parts, bytes, size, tensors } = index[name];
+    const [graph, ...files] = await Promise.all([`${name}.onnx.bin`, ...parts].map(async (p, i) => {
+      const r = await get(p), out: Uint8Array[] = [], reader = r.body!.getReader();
+      for (let x = await reader.read(); !x.done; x = await reader.read()) { out.push(x.value); if (i) report((have += x.value.length) / total); }
+      return new Uint8Array(await new Blob(out as BlobPart[]).arrayBuffer());
+    }));
+    const packed = new Uint8Array(bytes);
+    files.reduce((at, f) => (packed.set(f, at), at + f.length), 0);
+    nets[name] = await ort.InferenceSession.create(graph, { executionProviders: ["wasm"], externalData: [{ path: `${name}.data`, data: widen(packed, size, tensors) }] });
+  }
+  return { nets, index };
 }
+
+/** Each tensor holds one scale per channel, then its weights as bytes. */
+function widen(packed: Uint8Array, size: number, tensors: Part["tensors"]) {
+  const out = new Float32Array(size / 4);
+  for (const [shape, axis, from, to] of tensors) {
+    const n = shape.reduce((a, b) => a * b, 1), scale = new Float32Array(packed.buffer, from, shape[axis]), w = new Int8Array(packed.buffer, from + shape[axis] * 4, n);
+    const inner = shape.slice(axis + 1).reduce((a, b) => a * b, 1), base = to / 4;
+    for (let i = 0; i < n; i++) out[base + i] = w[i] * scale[Math.floor(i / inner) % shape[axis]];
+  }
+  return new Uint8Array(out.buffer);
+}
+
+const STYLE = 50 * 256;
 const voice = (name: string) => {
-  if (!voices.has(name)) voices.set(name, fetch(`${MODEL_HOST}${MODEL}/resolve/main/voices/${name}.bin`).then(async (r) => { if (!r.ok) throw new Error("The voice could not be downloaded. Check your connection and try again."); return new Float32Array(await r.arrayBuffer()); }));
+  if (!voices.has(name)) voices.set(name, get(`${name}.bin`).then(async (r) => new Float32Array(await r.arrayBuffer())));
   return voices.get(name)!;
 };
+const f32 = (d: Float32Array | number[], s: number[]) => new ort.Tensor("float32", d instanceof Float32Array ? d : Float32Array.from(d), s);
 
-async function speak({ line, voice: name }: SpeakJob): Promise<Spoken> {
-  const [{ model, tokenizer, dict }, style] = await Promise.all([(loading ??= load()), voice(name)]).catch((e) => { loading = undefined; voices.delete(name); throw e; });
+async function say(text: string, lang: string, name: string, speed: number) {
+  const [{ nets, index }, style] = await Promise.all([(loading ??= load()), voice(name)]).catch((e) => { loading = undefined; voices.delete(name); throw e; });
+  const ids = [...`<${lang}>${text}</${lang}>`].map((c) => index.letters[c]).filter((n) => n !== undefined).map(BigInt), L = ids.length;
+  const text_ids = new ort.Tensor("int64", BigInt64Array.from(ids), [1, L]), text_mask = f32(new Float32Array(L).fill(1), [1, 1, L]);
+  const style_ttl = f32(style.slice(0, STYLE), [1, 50, 256]), style_dp = f32(style.slice(STYLE), [1, 8, 16]);
+  const { duration } = await nets.duration_predictor.run({ text_ids, style_dp, text_mask });
+  const seconds = Number(duration.data[0]) / speed;
+  const { text_emb } = await nets.text_encoder.run({ text_ids, style_ttl, text_mask });
+  const n = Math.max(1, Math.ceil((seconds * index.rate) / index.chunk)), latent_mask = f32(new Float32Array(n).fill(1), [1, 1, n]);
+  let x = f32(noise(index.dim * n, text), [1, index.dim, n]);
+  for (let s = 0; s < STEPS; s++) x = (await nets.vector_estimator.run({ noisy_latent: x, text_emb, style_ttl, latent_mask, text_mask, current_step: f32([s], [1]), total_step: f32([STEPS], [1]) })).denoised_latent as ort.TypedTensor<"float32">;
+  const { wav_tts } = await nets.vocoder.run({ latent: x });
+  return (wav_tts.data as Float32Array).slice(0, Math.round(seconds * index.rate));
+}
+
+/** The same line always starts from the same noise, so making a video again gives the same reading. */
+function noise(n: number, seed: string) {
+  let s = [...seed].reduce((h, c) => Math.imul(h ^ c.codePointAt(0)!, 16777619), 2166136261) >>> 0;
+  const next = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return Float32Array.from({ length: n }, () => Math.sqrt(-2 * Math.log(next() + 1e-9)) * Math.cos(6.283185307 * next()));
+}
+
+async function speak({ line, voice: name, lang, speed = 1.05 }: SpeakJob): Promise<Spoken> {
   const chunks: Float32Array[] = [], words: Word[] = [];
   let at = 0;
-  // The voice reads one sentence at a time, which keeps its rhythm natural and the word timing tight.
-  for (const sentence of line.match(/[^.!?…]+(?:[.!?…]+["'”’)]*(?=\s|$)|[.!?…]+(?!\s|$)[^.!?…]*)*[.!?…]*/g) ?? [line]) {
-    const said = pronounce(sentence, dict);
-    if (!said.length) continue;
-    const { input_ids } = tokenizer(said.map((w) => w.sounds).join(" ").slice(0, 500), { truncation: true });
-    const n = Math.min(509, Math.max(0, input_ids.dims.at(-1) - 2));
-    const { waveform } = await model({ input_ids, style: new Tensor("float32", style.slice(n * 256, (n + 1) * 256), [1, 256]), speed: new Tensor("float32", new Float32Array([1.05]), [1]) });
-    const audio = trim(waveform.data as Float32Array);
-    words.push(...timing(said, audio).map((w) => ({ ...w, s: w.s + at, e: w.e + at })));
-    const gap = Math.round(VOICE_RATE * 0.22);
+  // One sentence at a time keeps the rhythm natural and the word timing tight.
+  for (const sentence of line.match(/[^.!?؟…。]+(?:[.!?؟…。]+["'”’»)]*(?=\s|$)|[.!?؟…。]+(?!\s|$)[^.!?؟…。]*)*[.!?؟…。]*/g) ?? [line]) {
+    const shown = sentence.trim();
+    if (!/[\p{L}\p{N}]/u.test(shown)) continue;
+    const audio = trim(await say(spokenText(shown, lang), lang, name, speed));
+    words.push(...timing(shown, audio).map((w) => ({ ...w, s: w.s + at, e: w.e + at })));
+    const gap = Math.round(VOICE_RATE * 0.2);
     chunks.push(audio, new Float32Array(gap));
     at += (audio.length + gap) / VOICE_RATE;
   }
-  if (!chunks.length) throw new Error("There are no words to read in this scene.");
+  if (!chunks.length) throw new Error(msg("There are no words to read in this scene."));
   const audio = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
-  let k = 0;
-  for (const c of chunks) { audio.set(c, k); k += c.length; }
+  chunks.reduce((k, c) => (audio.set(c, k), k + c.length), 0);
   return { audio, words, seconds: audio.length / VOICE_RATE };
-}
-
-function trim(a: Float32Array) {
-  let s = 0, e = a.length;
-  while (s < e && Math.abs(a[s]) < 0.008) s++;
-  while (e > s && Math.abs(a[e - 1]) < 0.008) e--;
-  return a.slice(Math.max(0, s - 480), Math.min(a.length, e + 1200));
-}
-
-/** Shares the sound between the words by how long each takes to say, after setting the real pauses aside. */
-export function timing(said: { word: string; sounds: string }[], audio: Float32Array) {
-  const step = Math.round(VOICE_RATE * 0.01), quiet: boolean[] = [];
-  for (let i = 0; i < audio.length; i += step) { let p = 0; for (let j = i; j < Math.min(audio.length, i + step); j++) p = Math.max(p, Math.abs(audio[j])); quiet.push(p < 0.02); }
-  const pauses: [number, number][] = [];
-  for (let i = 0; i < quiet.length; i++) if (quiet[i]) { let j = i; while (j < quiet.length && quiet[j]) j++; if (j - i >= 9 && i > 5 && j < quiet.length - 5) pauses.push([i * 0.01, j * 0.01]); i = j; }
-  const weight = (s: string) => [...s].reduce((n, c) => n + (/[ˈˌ ,;:.!?…]/.test(c) ? 0 : /[AIOWY]/.test(c) ? 1.7 : /[iuæɑɔəɛɜɪʊʌ]/.test(c) ? 1.25 : 1), 0.4);
-  // Split at written pauses; when the voice paused as often as the text asks, pin each part between two real pauses.
-  const parts: { word: string; sounds: string }[][] = [[]];
-  said.forEach((w, i) => { parts.at(-1)!.push(w); if (/[,;:]$/.test(w.sounds) && i < said.length - 1) parts.push([]); });
-  const longest = [...pauses].sort((a, b) => b[1] - b[0] - (a[1] - a[0])).slice(0, parts.length - 1).sort((a, b) => a[0] - b[0]);
-  const total = audio.length / VOICE_RATE, pinned = longest.length === parts.length - 1;
-  const groups = pinned ? parts : [said];
-  return groups.flatMap((g, i) => {
-    const from = pinned && i ? longest[i - 1][1] : 0.02, to = pinned && i < longest.length ? longest[i][0] : total - 0.05;
-    const sum = g.reduce((n, w) => n + weight(w.sounds), 0);
-    let t = from;
-    return g.map((w) => { const d = ((to - from) * weight(w.sounds)) / sum, out = { t: w.word, s: t, e: t + d }; t += d; return out; });
-  });
 }
 
 let line: Promise<unknown> = Promise.resolve(); // one at a time: the model can't run twice at once

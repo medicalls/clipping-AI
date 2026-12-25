@@ -5,6 +5,8 @@
 @font-face { font-family: "Bagel Fat One"; src: url("/fonts/bagel-fat-one-latin-ext-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB; }
 @font-face { font-family: "Onest"; src: url("/fonts/onest-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Onest"; src: url("/fonts/onest-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB; }
+@font-face { font-family: "Baloo Bhaijaan 2"; src: url("/fonts/baloo-bhaijaan-2-arabic-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Readex Pro"; src: url("/fonts/readex-pro-arabic-wght-normal.woff2") format("woff2"); font-weight: 160 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF; }
 
 @layer base {
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -32,8 +34,8 @@
   .prose-page h1 { @apply mb-8 display text-5xl sm:text-6xl; }
   .prose-page h2 { @apply mt-12 mb-3 text-2xl font-bold; }
   .prose-page p, .prose-page li { @apply mb-4 max-w-[68ch] text-lg leading-relaxed; }
-  .prose-page ul { @apply list-disc pl-6; }
-  .prose-page ol { @apply list-decimal pl-6; }
+  .prose-page ul { @apply list-disc ps-6; }
+  .prose-page ol { @apply list-decimal ps-6; }
   .prose-page a { @apply text-cherry underline underline-offset-4; }
 }
 
@@ -60,3 +62,8 @@ dialog::backdrop { background: rgb(46 7 19 / 0.7); }
   html { scroll-behavior: auto; }
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Arabic letters stack above and below the line, and must not be pulled together. */
+[lang="ar"] .display { line-height: 1.22; letter-spacing: 0; font-weight: 800; }
+[lang="ar"] .leading-snug, [lang="ar"] .leading-tight { line-height: 1.55; }
+[lang="ar"] .btn { line-height: 1.4; }

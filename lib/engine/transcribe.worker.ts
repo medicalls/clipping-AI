@@ -1,3 +1,4 @@
+import { msg } from "@/lib/msg";
 import { env, pipeline, Tensor } from "@huggingface/transformers";
 import { loadRuntime, MODEL_HOST, threads } from "./runtime";
 import { mono16k, open, quietest, rms } from "./audio";
@@ -47,8 +48,8 @@ async function load() {
 async function run(file: File, language: string | null) {
   const input = open(file);
   const track = await input.getPrimaryAudioTrack();
-  if (!track) throw new Error("This video has no sound, so there is no speech to find clips in.");
-  if (!(await track.canDecode())) throw new Error("This browser can't read the sound in this file. Try an MP4, or use Chrome.");
+  if (!track) throw new Error(msg("This video has no sound, so there is no speech to find clips in."));
+  if (!(await track.canDecode())) throw new Error(msg("This browser can't read the sound in this file. Try an MP4, or use Chrome."));
   const { asr, device } = await load();
   post({ type: "ready", device });
 

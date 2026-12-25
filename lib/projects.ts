@@ -25,6 +25,6 @@ export async function reopen(p: Project): Promise<File | null> {
     if (!h) return null;
     if ((await h.queryPermission({ mode: "read" })) !== "granted" && (await h.requestPermission({ mode: "read" })) !== "granted") return null;
     const f: File = await h.getFile();
-    return fingerprint(f) === p.id ? f : null;
+    return fingerprint(f) === p.id.replace(/:remake$/, "") ? f : null;
   } catch { return null; }
 }

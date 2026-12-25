@@ -1,3 +1,4 @@
+import { msg } from "@/lib/msg";
 import type { Clip, Transcript, Word } from "./types";
 
 export type Sentence = { text: string; s: number; e: number; from: number; to: number };
@@ -19,12 +20,12 @@ export function sentences(words: Word[]): Sentence[] {
 
 // Each pattern covers English, French, Spanish and Arabic.
 const SIGNALS: { name: string; weight: number; test: RegExp }[] = [
-  { name: "Opens a loop people want closed", weight: 16, test: /\b(nobody (tells|talks)|no one (tells|talks)|here'?s (the|what|why|how)|the (secret|truth|real reason|problem)|what if|turns out|you won'?t believe|personne ne|le secret|la vérité|voici|et si|nadie te|el secreto|la verdad|resulta que)\b|السر|الحقيقة|لا أحد|ماذا لو/i },
-  { name: "Confesses a mistake", weight: 15, test: /\b(mistake|i (lost|failed|quit|was wrong|regret)|biggest (mistake|regret)|embarrass\w*|terrified|ashamed|erreur|j'ai (perdu|échoué)|honte|error|perdí|fracas\w*|vergüenza)\b|خطأ|خسرت|فشلت|ندمت/i },
-  { name: "Puts a real number on it", weight: 9, test: /(\d[\d,.]*\s?(%|percent|k\b|million|billion|thousand|dollars|euros)?)|[$€£]\s?\d|\b(hundred|thousand|million|billion|mille|millions?|cent|mil|millones|cien)\b|مليون|ألف|مئة/i },
-  { name: "Takes a side", weight: 10, test: /\b(never|always|stop|worst|best|wrong|don'?t|hate|overrated|jamais|toujours|arrête\w*|pire|meilleur|nunca|siempre|deja de|peor|mejor)\b|أبدا|دائما|توقف|أسوأ|أفضل/i },
-  { name: "Gives steps to copy", weight: 9, test: /\b(three things|first,|step (one|1)|how to|the (strategy|trick|way|rule)|do this|trois choses|d'abord|comment|astuce|tres cosas|primero|cómo|truco)\b|ثلاثة أشياء|أولا|كيف|الطريقة/i },
-  { name: "Has a turning point", weight: 8, test: /\b(but then|until|suddenly|that'?s when|everything changed|what changed|and then|mais (là|ensuite)|soudain|tout a changé|pero entonces|de repente|todo cambió)\b|فجأة|لكن|تغير كل/i },
+  { name: msg("Opens a loop people want closed"), weight: 16, test: /\b(nobody (tells|talks)|no one (tells|talks)|here'?s (the|what|why|how)|the (secret|truth|real reason|problem)|what if|turns out|you won'?t believe|personne ne|le secret|la vérité|voici|et si|nadie te|el secreto|la verdad|resulta que)\b|السر|الحقيقة|لا أحد|ماذا لو/i },
+  { name: msg("Confesses a mistake"), weight: 15, test: /\b(mistake|i (lost|failed|quit|was wrong|regret)|biggest (mistake|regret)|embarrass\w*|terrified|ashamed|erreur|j'ai (perdu|échoué)|honte|error|perdí|fracas\w*|vergüenza)\b|خطأ|خسرت|فشلت|ندمت/i },
+  { name: msg("Puts a real number on it"), weight: 9, test: /(\d[\d,.]*\s?(%|percent|k\b|million|billion|thousand|dollars|euros)?)|[$€£]\s?\d|\b(hundred|thousand|million|billion|mille|millions?|cent|mil|millones|cien)\b|مليون|ألف|مئة/i },
+  { name: msg("Takes a side"), weight: 10, test: /\b(never|always|stop|worst|best|wrong|don'?t|hate|overrated|jamais|toujours|arrête\w*|pire|meilleur|nunca|siempre|deja de|peor|mejor)\b|أبدا|دائما|توقف|أسوأ|أفضل/i },
+  { name: msg("Gives steps to copy"), weight: 9, test: /\b(three things|first,|step (one|1)|how to|the (strategy|trick|way|rule)|do this|trois choses|d'abord|comment|astuce|tres cosas|primero|cómo|truco)\b|ثلاثة أشياء|أولا|كيف|الطريقة/i },
+  { name: msg("Has a turning point"), weight: 8, test: /\b(but then|until|suddenly|that'?s when|everything changed|what changed|and then|mais (là|ensuite)|soudain|tout a changé|pero entonces|de repente|todo cambió)\b|فجأة|لكن|تغير كل/i },
 ];
 const WEAK_START = /^(and|so|but|because|which|that|it|he|she|they|um|uh|yeah|yes|okay|right|like|well|et|donc|mais|parce que|euh|oui|y|pero|porque|entonces|sí|و|يعني|نعم)\b/i;
 const HOUSEKEEPING = /\b(thanks? (you )?for (coming|having|listening|watching)|welcome back|subscribe|see you next|check my notes|sponsor|merci (d'être|pour)|abonne|bienvenue|gracias por|suscr[ií]b|bienvenidos)\b|اشترك|أهلا بكم/i;
@@ -72,27 +73,27 @@ export function findMoments(tr: Transcript, opt: FindOptions = {}): Candidate[] 
         const points = s.test.test(opening) ? s.weight : s.test.test(text) ? s.weight / 2 : 0;
         if (points) { score += points; reasons.push([points, s.name]); }
       }
-      if (/[?؟]\s*$/.test(list[i].text) && part.length > 1) { score += 8; reasons.push([8, "Asks a question, then answers it"]); }
+      if (/[?؟]\s*$/.test(list[i].text) && part.length > 1) { score += 8; reasons.push([8, msg("Asks a question, then answers it")]); }
       if (WEAK_START.test(list[i].text)) score -= 9;
       if (HOUSEKEEPING.test(text)) score -= 16;
       if (/[?؟,]\s*$/.test(part[part.length - 1].text)) score -= 10;
       const last = part[part.length - 1];
-      if (part.length > 1 && last.text.split(" ").length <= 9 && !WEAK_START.test(last.text)) { score += 5; reasons.push([5, "Ends on a line worth quoting"]); }
+      if (part.length > 1 && last.text.split(" ").length <= 9 && !WEAK_START.test(last.text)) { score += 5; reasons.push([5, msg("Ends on a line worth quoting")]); }
       score -= 40 * (words.filter((w) => FILLER.test(w.t)).length / Math.max(1, words.length));
       const spoken = words.reduce((a, w) => a + w.e - w.s, 0);
       score += clamp((spoken / length - 0.7) * 30, -10, 5);
       const loud = tr.loudness.slice(Math.floor(start), Math.ceil(end));
       const peak = loud.length ? Math.max(...loud) / Math.max(1e-6, average) : 1;
-      if (peak > 1.6) { score += 5; reasons.push([5, "The voice lifts here"]); }
+      if (peak > 1.6) { score += 5; reasons.push([5, msg("The voice lifts here")]); }
       // Shorter clips are finished more often; the penalty is mild so a full story can still win.
       score -= Math.max(0, length - 35) * 0.25;
       if (steer.length) {
         const have = new Set(tokens(text));
         const hits = steer.filter((w) => have.has(w)).length;
-        if (hits) { score += 12 + 6 * hits; reasons.push([20, "Matches what you asked for"]); }
+        if (hits) { score += 12 + 6 * hits; reasons.push([20, msg("Matches what you asked for")]); }
       }
       const trend = matchTrend(text, opt.trends);
-      if (trend) { score += 12; reasons.push([14, `People are talking about ${trend} now`]); }
+      if (trend) { score += 12; reasons.push([14, msg("People are talking about {trend} now", { trend })]); }
       reasons.sort((a, b) => b[0] - a[0]);
       all.push({ start, end, text, score: Math.round(clamp(score, 1, 99)), reasons: reasons.slice(0, 3).map((r) => r[1]), title: headline(part.map((p) => p.text)), trend });
     }
@@ -131,22 +132,6 @@ export function keepRanges(words: Word[], start: number, end: number, tighten: b
   return out.filter(([a, b]) => b - a > 0.05);
 }
 const fillerBetween = (words: Word[], a: number, b: number) => words.some((w) => w.s >= a - 0.2 && w.e <= b + 0.05 && FILLER.test(w.t));
-
-export const lengthOf = (ranges: [number, number][]) => ranges.reduce((n, [a, b]) => n + b - a, 0);
-
-export function toSource(ranges: [number, number][], t: number) {
-  for (const [a, b] of ranges) {
-    if (t < b - a) return a + t;
-    t -= b - a;
-  }
-  return ranges[ranges.length - 1][1];
-}
-
-export function toElapsed(ranges: [number, number][], t: number) {
-  let n = 0;
-  for (const [a, b] of ranges) { if (t < a) return n; if (t < b) return n + t - a; n += b - a; }
-  return n;
-}
 
 export const isFiller = (t: string) => FILLER.test(t);
 
