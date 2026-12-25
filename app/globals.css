@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@font-face { font-family: "Bagel Fat One"; src: url("/fonts/bagel-fat-one-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Bagel Fat One"; src: url("/fonts/bagel-fat-one-latin-ext-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB; }
+@font-face { font-family: "Onest"; src: url("/fonts/onest-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Onest"; src: url("/fonts/onest-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB; }
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-milk font-sans text-cola antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, [role="button"], summary, label[for], select { cursor: pointer; }
+  :disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--color-cherry); outline-offset: 3px; border-radius: 6px; }
+  .dark :focus-visible { outline-color: var(--color-gum); }
+  ::selection { background: var(--color-lemon); color: var(--color-cola); }
+}
+
+@utility display { font-family: var(--font-display); font-weight: 400; line-height: 0.96; letter-spacing: -0.01em; }
+@layer components {
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-5 text-base font-semibold transition-colors duration-150 disabled:opacity-50; }
+  .btn-main { @apply bg-cherry text-milk hover:bg-cherry-deep; }
+  .btn-line { @apply border-2 border-cola/20 text-cola hover:border-cola; }
+  .btn-dark { @apply bg-cola-2 text-milk hover:bg-[#5d2333]; }
+  .btn-small { @apply min-h-10 px-4 text-sm; }
+  .field { @apply min-h-12 w-full rounded-control border-2 border-line bg-white px-4 text-base text-cola placeholder:text-muted/70 focus:border-cherry focus:outline-none; }
+  .dark .field { @apply border-cola-2 bg-cola-2 text-milk placeholder:text-milk/60 focus:border-gum; }
+  .prose-page h1 { @apply mb-8 display text-5xl sm:text-6xl; }
+  .prose-page h2 { @apply mt-12 mb-3 text-2xl font-bold; }
+  .prose-page p, .prose-page li { @apply mb-4 max-w-[68ch] text-lg leading-relaxed; }
+  .prose-page ul { @apply list-disc pl-6; }
+  .prose-page ol { @apply list-decimal pl-6; }
+  .prose-page a { @apply text-cherry underline underline-offset-4; }
+}
+
+/* The mouth: two rows of teeth that meter sound, open for a dragged file and bite when it lands. */
+.mouth { position: relative; overflow: clip; background: var(--color-cola); }
+.teeth { position: absolute; inset-inline: 0; z-index: 2; display: flex; justify-content: space-between; gap: 1.2%; pointer-events: none; padding-inline: 0.6%; }
+.teeth-top { top: 0; height: var(--tooth, 64px); }
+.teeth-bottom { bottom: 0; height: var(--tooth, 64px); align-items: flex-end; }
+.tooth { flex: 1; height: calc(var(--h) * 1%); background: var(--color-milk); transition: height 0.35s cubic-bezier(0.7, 0, 0.2, 1.25); }
+.teeth-top .tooth { border-radius: 0 0 clamp(8px, 1.4vw, 18px) clamp(8px, 1.4vw, 18px); }
+.teeth-bottom .tooth { border-radius: clamp(8px, 1.4vw, 18px) clamp(8px, 1.4vw, 18px) 0 0; }
+.mouth[data-state="open"] .tooth { height: calc(var(--h) * 0.45%); }
+.mouth[data-state="bite"] .teeth { height: 50.5%; }
+.mouth[data-state="bite"] .tooth { height: 100%; }
+.mouth[data-state="chew"] .tooth { animation: chew 0.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.17s); }
+.mouth .teeth { transition: height 0.28s cubic-bezier(0.7, 0, 0.2, 1.25); }
+@keyframes chew { from { height: calc(var(--h) * 0.6%); } to { height: calc(var(--h) * 1.35%); } }
+
+input[type="range"] { accent-color: var(--color-cherry); }
+.dark input[type="range"] { accent-color: var(--color-gum); }
+.thin-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent; }
+dialog::backdrop { background: rgb(46 7 19 / 0.7); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

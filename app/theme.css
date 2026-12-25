@@ -1,0 +1,8 @@
+/* Tailwind v4: @import "tailwindcss"; @import "./theme.css"; */
+@theme {
+  --color-cherry: #D3002D; --color-cherry-deep: #A80024; --color-gum: #FF9ECF; --color-gum-soft: #FFE3F1;
+  --color-cola: #2E0713; --color-cola-2: #451322; --color-milk: #FFF7FA; --color-lemon: #FFE14A;
+  --color-muted: #7A4654; --color-line: #F3CFE0; --color-ok: #0B7A4B; --color-warn: #9A4B00;
+  --font-display: "Bagel Fat One", system-ui, sans-serif; --font-sans: "Onest", system-ui, sans-serif;
+  --radius-control: 10px; --radius-frame: 28px;
+}
