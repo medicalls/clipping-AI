@@ -1,5 +1,5 @@
 // The one place for names, prices and limits. The site, the server and the Polar setup all read it.
-export const BRAND = { name: "Loudcut", tagline: "Long videos in. Best bits out.", contact: "hello@loudcut.app", founder: "Roberto" };
+export const BRAND = { name: "Loudcut", tagline: "Long videos in. Best bits out.", contact: "hello@loudcut.app", founder: "Roberto", operator: "" }; // operator: the legal name of the person or company behind the service, shown in the terms;
 
 export type PlanId = "free" | "creator" | "pro";
 export type Interval = "month" | "year";

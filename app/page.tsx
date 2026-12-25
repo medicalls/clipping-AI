@@ -24,7 +24,7 @@ export default function Home() {
         <section className="mx-auto grid max-w-7xl gap-x-16 gap-y-14 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <h2 className="display text-4xl sm:text-6xl">It tells you why</h2>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed">Most clip finders give you a score and leave you guessing. Loudcut says what it heard: a confession, a number, a question that gets answered. If you're after something else, tell it, and it looks again.</p>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed">A score on its own leaves you guessing. Loudcut also says what it heard: a confession, a number, a question that gets answered. If you're after something else, tell it, and it looks again.</p>
             <h2 className="display mt-16 text-4xl sm:text-6xl">It knows what day it is</h2>
             <p className="mt-5 max-w-xl text-lg leading-relaxed">You may have talked about today's big topic months ago. Loudcut reads what people are talking about now and points at the moments in your video that match.</p>
             <Link href="/studio/topic" className="btn btn-line mt-7">Or make a video from a topic</Link>

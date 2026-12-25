@@ -53,7 +53,7 @@ auth.post("/code", async (c) => {
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
   await c.env.DB.prepare("INSERT INTO codes (email, hash, tries, expires_at) VALUES (?,?,0,?) ON CONFLICT(email) DO UPDATE SET hash = excluded.hash, tries = 0, expires_at = excluded.expires_at")
     .bind(email, await sha256(`${email}:${code}`), now() + 10 * 60_000).run();
-  if (c.env.DEV) return c.json({ ok: true, code });
+  if (c.env.DEV && ["localhost", "127.0.0.1"].includes(new URL(c.req.url).hostname)) return c.json({ ok: true, code }); // never on a public address, even if DEV is set there by mistake
   const id = await queue(c.env, site(c), "code", { id: null, email }, mails.code(code));
   const sent = await send(c.env, id!);
   await c.env.DB.prepare("DELETE FROM emails WHERE id = ?").bind(id).run(); // never keep a code

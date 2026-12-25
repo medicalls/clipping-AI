@@ -1,0 +1,4 @@
+# Emitted by the bundler but never requested: the app loads the compressed copies in /ort instead.
+# Two of these are over Cloudflare's 25 MiB limit per file.
+_next/static/media/*.wasm
+_next/static/media/*.ts

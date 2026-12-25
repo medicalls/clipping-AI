@@ -24,7 +24,7 @@ app.use("*", async (c, next) => {
   // Browsers attach Origin to every cross-site write, so a mismatch means the request came from another site.
   if (!["GET", "HEAD"].includes(c.req.method)) {
     const origin = c.req.header("origin");
-    if (origin && ![new URL(c.req.url).origin, site(c)].includes(origin) && !c.env.DEV) throw new Oops(403, "Open Loudcut directly and try again.");
+    if (origin && ![new URL(c.req.url).origin, site(c)].includes(origin)) throw new Oops(403, "Open Loudcut directly and try again.");
     if (Number(c.req.header("content-length") ?? 0) > 1_000_000) throw new Oops(400, "That's too much data to send at once.");
   }
   c.set("user", await currentUser(c));

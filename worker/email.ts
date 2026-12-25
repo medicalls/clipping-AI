@@ -1,5 +1,5 @@
 import { FOUNDING, PLANS, REFERRAL, type PlanId } from "../lib/plans";
-import { BRAND, DAY, esc, foundingLeft, now, randomId, setting, sha256, type Env } from "./lib";
+import { BRAND, DAY, esc, foundingLeft, month, now, randomId, setting, sha256, type Env } from "./lib";
 
 type Mail = { subject: string; title: string; body: string[]; button?: [string, string]; tips?: boolean };
 
@@ -84,7 +84,8 @@ function layout(m: Mail, unsubscribe?: string, postal?: string) {
 export async function queue(env: Env, site: string, kind: keyof typeof mails, to: { id: string | null; email: string; tips?: number }, m: Mail, delay = 0) {
   // Anti-spam law asks for a postal address in promotional email, so tips wait until one is set.
   if (m.tips && (to.tips === 0 || !env.POSTAL_ADDRESS)) return null;
-  const id = randomId();
+  // One of these a month, even when several exports finish at the same moment.
+  const id = kind === "left" || kind === "limit" ? `${kind}-${to.id}-${month()}` : randomId();
   const html = layout(m, m.tips && to.id ? await unsubscribeLink(env, site, to.id) : undefined, env.POSTAL_ADDRESS);
   await env.DB.prepare("INSERT OR IGNORE INTO emails (id, user_id, address, kind, subject, html, send_at) VALUES (?,?,?,?,?,?,?)")
     .bind(id, to.id, to.email, kind, m.subject, html, now() + delay).run();
