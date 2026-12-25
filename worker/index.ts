@@ -136,7 +136,7 @@ app.on(["GET", "POST"], "/unsubscribe", async (c) => {
 export default {
   fetch: (req: Request, env: Env, ctx: ExecutionContext) => (new URL(req.url).pathname.startsWith("/api/") ? app.fetch(req, env, ctx) : env.ASSETS.fetch(req)),
   async scheduled(_: ScheduledController, env: Env) {
-    const home = (env.SITE_URL ?? "https://loudcut.app").replace(/\/$/, "");
+    const home = (env.SITE_URL ?? "https://app.loudcut.workers.dev").replace(/\/$/, "");
     if (now() - Number((await setting(env, "trends_at")) ?? 0) > 3 * 3_600_000 && (await refreshTrends(env))) await saveSetting(env, "trends_at", String(now()));
     await emailRound(env, home);
     await env.DB.batch([
