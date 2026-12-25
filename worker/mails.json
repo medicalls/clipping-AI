@@ -101,7 +101,7 @@
    "subject": "Your autopilot runs out of videos on {on}",
    "title": "Time to refill your calendar",
    "body": [
-    "The last video scheduled for “{name}” goes out on {on}. Open Loudcut on a computer and it makes the next ones for you."
+    "The last video in “{name}” is planned for {on}. Open Loudcut on a computer and it makes the next ones for you."
    ],
    "button": "Make the next videos"
   },
@@ -209,10 +209,10 @@
    "button": "Gérer mon offre"
   },
   "pilot": {
-   "subject": "Ton pilote automatique n'aura plus de vidéos le {on}",
+   "subject": "Ta série n'aura plus de vidéos après le {on}",
    "title": "C'est le moment de remplir ton calendrier",
    "body": [
-    "La dernière vidéo programmée pour « {name} » sort le {on}. Ouvre Loudcut sur un ordinateur et il te prépare les suivantes."
+    "La dernière vidéo de « {name} » est prévue le {on}. Ouvre Loudcut sur un ordinateur et il te prépare les suivantes."
    ],
    "button": "Préparer les prochaines vidéos"
   },
@@ -320,10 +320,10 @@
    "button": "إدارة خطتك"
   },
   "pilot": {
-   "subject": "تنتهي فيديوهات النشر التلقائي في {on}",
+   "subject": "تنتهي فيديوهات سلسلتك في {on}",
    "title": "حان وقت ملء جدولك",
    "body": [
-    "آخر فيديو مجدول في «{name}» يُنشر في {on}. افتح Loudcut على جهاز كمبيوتر وسيصنع لك الفيديوهات التالية."
+    "موعد آخر فيديو في «{name}» هو {on}. افتح Loudcut على جهاز كمبيوتر وسيصنع لك الفيديوهات التالية."
    ],
    "button": "اصنع الفيديوهات التالية"
   },

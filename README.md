@@ -36,7 +36,7 @@ Everything below is free. You don't need to buy a domain to start: the site live
 
 ### What waits for a domain
 
-Resend only sends to other people from a domain you own. Until then Loudcut sends **no email at all**: no sign-in codes, welcome, tips, limit, renewal or cancellation messages. The email form stays hidden, and Polar still sends its own receipts.
+Resend only sends to other people from a domain you own. Until then Loudcut sends **no email at all**: no sign-in codes, welcome, tips, limit, renewal or cancellation messages. The email form stays hidden, and Polar still sends its own receipts. The terms promise an email a week before a yearly plan renews, so have a domain within a year of the first yearly sale.
 
 ### Moving to your own domain
 

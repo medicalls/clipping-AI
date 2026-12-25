@@ -34,7 +34,7 @@ export function Autopilot() {
   const load = useCallback(async () => { const d = await api<Data>("/pilots"); setData(d); return d; }, []);
   useEffect(() => { if (me?.user) load().catch((e) => setError(e.message)); }, [me?.user?.id]); // eslint-disable-line
 
-  const head = <><h1 className="display max-w-4xl text-4xl sm:text-6xl">{t("Post while you’re busy elsewhere")}</h1><p className="mt-5 max-w-2xl text-lg text-milk/85">{YOUTUBE || data?.youtube ? t("Pick a subject, how often and how long. Loudcut writes the videos, makes them here and hands them to YouTube with a date. YouTube posts each one on time, even when your computer is off.") : t("Pick a subject, how often and how long. Loudcut writes the videos and makes them here, each with the day and hour to post it.")}</p></>;
+  const head = <><h1 className="display max-w-4xl text-4xl sm:text-6xl">{YOUTUBE || data?.youtube ? t("Post while you’re busy elsewhere") : t("Make a week of videos in one sitting")}</h1><p className="mt-5 max-w-2xl text-lg text-milk/85">{YOUTUBE || data?.youtube ? t("Pick a subject, how often and how long. Loudcut writes the videos, makes them here and hands them to YouTube with a date. YouTube posts each one on time, even when your computer is off.") : t("Pick a subject, how often and how long. Loudcut writes the videos and makes them here, each with the day and hour to post it.")}</p></>;
   const shell = "mx-auto max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:pt-8";
   if (!me) return <div className={shell}>{head}</div>;
   if (!me.user) return <div className={shell}>{head}<div className="mt-8 max-w-md rounded-frame bg-milk p-6 text-cola"><h2 className="mb-4 text-xl font-bold">{t("Sign in to start")}</h2><SignIn next="/studio/autopilot" onDone={() => {}} /></div></div>;
