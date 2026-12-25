@@ -1,5 +1,5 @@
 import { env, pipeline, Tensor } from "@huggingface/transformers";
-import { loadRuntime, threads } from "./runtime";
+import { loadRuntime, MODEL_HOST, threads } from "./runtime";
 import { mono16k, open, quietest, rms } from "./audio";
 import type { Word } from "./types";
 
@@ -18,6 +18,7 @@ const post = (m: TranscribeMessage) => self.postMessage(m);
 
 async function load() {
   env.allowLocalModels = false;
+  env.remoteHost = MODEL_HOST;
   env.useWasmCache = false;
   const wasm = env.backends.onnx.wasm!;
   Object.assign(wasm, await loadRuntime("ort-wasm-simd-threaded.asyncify"));

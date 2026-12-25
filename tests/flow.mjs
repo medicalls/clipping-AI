@@ -1,44 +1,8 @@
-// Runs the real server against pretend Polar, Resend and AI services, from sign-up to refund.
+// Walks one customer from sign-up to refund through the real server.
 // npm run build, then: npm run test:flow
-import { createServer } from "node:http";
-import { spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import assert from "node:assert/strict";
-
-const PORT = 8790, FAKE = 8791, BASE = `http://localhost:${PORT}`, SECRET = "whsec_" + randomBytes(32).toString("base64");
-const seen = { mails: [], checkouts: [], products: [], discounts: [], hooks: [], prompts: [] };
-let mailDown = false;
-const fake = createServer(async (req, res) => {
-  let body = ""; for await (const c of req) body += c;
-  const data = body ? JSON.parse(body) : null, path = req.url.split("?")[0], send = (o, s = 200) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
-  const list = { "/v1/products/": seen.products, "/v1/discounts/": seen.discounts, "/v1/webhooks/endpoints": seen.hooks }[path];
-  if (list) { if (req.method === "GET") return send({ items: list }); const o = { id: `${path.split("/")[2]}_${list.length}`, secret: SECRET, is_archived: false, ...data }; list.push(o); return send(o, 201); }
-  if (path === "/v1/checkouts/") { seen.checkouts.push(data); return send({ url: "https://polar.test/pay" }, 201); }
-  if (path === "/v1/customer-sessions/") return send({ customer_portal_url: "https://polar.test/portal" }, 201);
-  if (path === "/emails") { if (mailDown) return send({ message: "down" }, 500); seen.mails.push({ ...data, key: req.headers["idempotency-key"] }); return send({ id: "m" }); }
-  if (path === "/ai/chat/completions") {
-    seen.prompts.push(data);
-    const script = data.messages[0].content.includes("voiceovers");
-    return send({ choices: [{ message: { content: "Sure! " + JSON.stringify(script ? { title: "Soap", scenes: [{ say: "Soap is old.", show: "soap bar" }], post: "Soap. #soap" } : { clips: [{ i: 1, score: 250, title: "<b>Hi</b>", why: "It lands.", post: "x", trend: "Nope" }, { i: 99, score: 1 }] }) } }] });
-  }
-  send({ path }, 404);
-}).listen(FAKE);
-
-const dir = mkdtempSync(join(tmpdir(), "loudcut-")), vars = join(dir, "vars");
-writeFileSync(vars, Object.entries({
-  DEV: "1", SITE_URL: BASE, ADMIN_EMAILS: "boss@example.com", POLAR_ACCESS_TOKEN: "test", POLAR_API: `http://localhost:${FAKE}`, RESEND_API_KEY: "test", EMAIL_FROM: "Loudcut <hi@example.com>",
-  RESEND_API: `http://localhost:${FAKE}/emails`, POSTAL_ADDRESS: "1 Test Street", AI_URL: `http://localhost:${FAKE}/ai`, AI_MODEL: "fake",
-}).map(([k, v]) => `${k}="${v}"`).join("\n"));
-const state = ["--local", "--persist-to", dir];
-const run = (args) => new Promise((ok, no) => spawn("npx", ["wrangler", ...args], { stdio: ["ignore", "ignore", "inherit"] }).on("exit", (c) => (c ? no(new Error(args.join(" "))) : ok())));
-await run(["d1", "migrations", "apply", "DB", ...state]);
-const env = { ...process.env, no_proxy: "localhost,127.0.0.1", NO_PROXY: "localhost,127.0.0.1" };
-const dev = spawn("npx", ["wrangler", "dev", "--port", PORT, "--test-scheduled", "--env-file", vars, ...state], { env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
-let log = ""; dev.stdout.on("data", (d) => (log += d)); dev.stderr.on("data", (d) => (log += d));
-const sql = async (q) => { const out = await new Promise((ok) => { let s = ""; const p = spawn("npx", ["wrangler", "d1", "execute", "DB", ...state, "--json", "--command", q]); p.stdout.on("data", (d) => (s += d)); p.on("exit", () => ok(s)); }); return JSON.parse(out.slice(out.indexOf("[")))[0].results; };
+import { BASE, log, mail, SECRET, seen, sql, stop } from "./server.mjs";
 
 class Browser {
   cookie = "";
@@ -61,7 +25,6 @@ let failed = 0;
 const step = async (name, f) => { try { await f(); console.log("ok  ", name); } catch (e) { failed++; console.log("FAIL", name, "\n", e.message); } };
 
 try {
-  for (let i = 0; i < 60; i++) { try { if ((await fetch(`${BASE}/api/config`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
   const boss = new Browser(), ana = new Browser(), bob = new Browser(), anon = new Browser();
   let me;
   await step("pages carry the headers the engine needs", async () => { const r = await fetch(`${BASE}/studio`); assert.equal(r.status, 200); assert.equal(r.headers.get("cross-origin-embedder-policy"), "credentialless"); assert.equal((await fetch(`${BASE}/nope`)).status, 404); });
@@ -95,7 +58,7 @@ try {
   await step("gifted plans work", async () => { const id = (await bob.call("/me")).data.user.id; assert.equal((await boss.call(`/admin/users/${id}/plan`, { plan: "pro" })).status, 200); assert.equal((await bob.call("/me")).data.plan, "pro"); assert.equal((await ana.call(`/admin/users/${id}/plan`, { plan: "pro" })).status, 404); });
   await step("emails: right ones queued, sent once, failures retried", async () => {
     const cid = "c0"; await sql(`INSERT INTO users (id,email,created_at,seen_at,referral_code) VALUES ('${cid}','old@example.com',${Date.now() - 2 * DAY},0,'zz1'),('c1','week@example.com',${Date.now() - 8 * DAY},0,'zz2')`);
-    await sql("UPDATE emails SET send_at = 0"); mailDown = true; await cron(); assert.equal(seen.mails.length, 0); mailDown = false; await sql("UPDATE emails SET send_at = 0"); await cron(); await sql("UPDATE emails SET send_at = 0"); await cron(); await cron();
+    await sql("UPDATE emails SET send_at = 0"); mail.down = true; await cron(); assert.equal(seen.mails.length, 0); mail.down = false; await sql("UPDATE emails SET send_at = 0"); await cron(); await sql("UPDATE emails SET send_at = 0"); await cron(); await cron();
     const got = seen.mails.map((m) => `${m.to[0]}: ${m.subject}`).sort(); console.log("     " + got.join("\n     "));
     assert.equal(new Set(got).size, got.length, "no email twice");
     for (const x of ["old@example.com: Got a video from last month?", "week@example.com: $99 for your first year", "ana@example.com: Creator is on", "ana@example.com: Your plan is canceled", "boss@example.com: Feed me a video"]) assert.ok(got.includes(x), x);
@@ -106,5 +69,5 @@ try {
   });
   await step("deleting an account removes its data", async () => { assert.equal((await ana.call("/me", undefined, "DELETE")).status, 200); assert.equal((await ana.call("/me")).data.user, null); assert.equal((await sql("SELECT COUNT(*) n FROM users WHERE email = 'ana@example.com'"))[0].n, 0); });
   if (failed) console.log(log.slice(-3000));
-} finally { try { process.kill(-dev.pid); } catch {} fake.close(); }
+} finally { stop(); }
 process.exit(failed ? 1 : 0);

@@ -3,6 +3,8 @@ import type { TranscribeMessage } from "./transcribe.worker";
 import type { Plan } from "./reframe";
 import { open } from "./audio";
 
+import type { SpeakJob, Spoken } from "./voice.worker";
+import type { TopicJob } from "./topic.worker";
 export async function probe(file: File): Promise<SourceInfo> {
   const input = open(file);
   try {
@@ -64,3 +66,6 @@ export const scanFaces = service<{ id: string; file: File; start: number; end: n
 
 export const exportClip = service<{ id: string; file: File; clip: Clip; plan: Plan | null; words: Word[]; watermark: boolean; logo?: string }, { blob: Blob }>(
   () => new Worker(new URL("./export.worker.ts", import.meta.url), { type: "module" }));
+
+export const speak = service<SpeakJob, Spoken>(() => new Worker(new URL("./voice.worker.ts", import.meta.url), { type: "module" }));
+export const renderTopic = service<TopicJob, { blob: Blob }>(() => new Worker(new URL("./topic.worker.ts", import.meta.url), { type: "module" }));
