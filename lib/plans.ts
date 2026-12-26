@@ -46,7 +46,7 @@ export const LAUNCH = { seats: 100, percent: 50, months: 2 };
 export const FREE_STYLES = ["loud", "clean", "none"];
 export const REFERRAL = { bonus: 2, max: 5 };
 /** AI pictures all customers together can make in a day. Kept inside Cloudflare's free daily allowance; raise it after moving to the paid Workers plan. */
-export const PICTURES_A_DAY = 80;
+export const PICTURES_A_DAY = 50; // about 125 units each, which leaves around 4,000 of the 10,000 for writing and translating
 
 export const exportLimit = (plan: PlanId, referrals: number, wasReferred: boolean) =>
   PLANS[plan].exports + (plan === "free" ? REFERRAL.bonus * (Math.min(REFERRAL.max, referrals) + (wasReferred ? 1 : 0)) : 0);

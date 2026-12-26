@@ -10,5 +10,6 @@
   "ai": { "binding": "AI" },
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true },
+  "preview_urls": false,
   "keep_vars": true
 }
