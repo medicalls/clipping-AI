@@ -1,11 +1,11 @@
 "use client";
 import { Link, T, useT } from "@/lib/i18n";
 import { Text } from "@/components/page";
-import { BRAND, PLANS } from "@/lib/plans";
+import { BRAND, PLANS, YOUTUBE } from "@/lib/plans";
 export default function View() {
   const t = useT();
   return (
-  <Text title={t("Terms")} updated={Date.UTC(2026, 11, 25, 12)}>
+  <Text title={t("Terms")} updated={Date.UTC(2026, 11, 26, 12)}>
     <p>{t("These terms are between you and {name}. By creating an account you agree to them.", { name: BRAND.operator || t("the operator of {name}", { name: BRAND.name }) })}</p>
     <h2>{t("Your videos and pictures")}</h2>
     <p>{t("You keep every right to your videos, clips and ads. Only use recordings, photos and product videos you made or have permission to use. That includes the people in them, the music and any footage you add.")}</p>
@@ -20,8 +20,10 @@ export default function View() {
     <p><T k="The full license is <a>here</a>." a={(x: React.ReactNode) => <a href="/voice/LICENSE.txt">{x}</a>} /></p>
     <h2>{t("No promise of views")}</h2>
     <p>{t("We help you find and finish clips. We can’t promise how they perform.")}</p>
+    {YOUTUBE && <>
     <h2>{t("Posting to YouTube")}</h2>
     <p><T k="If you connect a channel, Loudcut uploads the videos you approve, or every video of a series where you switched approval off. You answer for what your channel posts. By connecting it you also accept the <a>YouTube Terms of Service</a>." a={(x: React.ReactNode) => <a href="https://www.youtube.com/t/terms">{x}</a>} /></p>
+    </>}
     <h2>{t("Plans and payment")}</h2>
     <p>{t("The free plan has {exports} exports a month. Paid plans have a monthly limit, shown on the pricing page. The launch offer takes half off your first two monthly payments, then the full price applies. Plans renew automatically until you cancel. You can cancel at any time from your account page and keep the plan until the period ends. We email you a week before a yearly plan renews, and at least 30 days before any price change.", { exports: PLANS.free.exports })}</p>
     <p><T k="Polar Software sells the plans as merchant of record and handles payment, tax and receipts. Its terms apply to the purchase. Refunds follow our <a>refund policy</a>." a={(x: React.ReactNode) => <Link href="/refunds">{x}</Link>} /></p>
@@ -31,7 +33,7 @@ export default function View() {
     <p>{t("As far as the law allows, we’re not liable for lost profits, lost data or indirect damage, and our total liability is limited to what you paid in the 12 months before the claim. Nothing here limits rights you have as a consumer where you live.")}</p>
     <h2>{t("Changes")}</h2>
     <p>{t("If we change these terms in a way that matters, we email you 30 days before. If you don’t agree, you can cancel.")}</p>
-    <h2>{t("Contact")}</h2>
+    <h2 id="contact">{t("Contact")}</h2>
     <p><a href={`mailto:${BRAND.contact}`}>{BRAND.contact}</a></p>
   </Text>
 );

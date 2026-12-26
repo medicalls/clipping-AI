@@ -658,7 +658,6 @@
  "YouTube": "YouTube",
  "Loudcut uses YouTube API Services to upload and schedule your videos. We ask for permission to upload and to see your channel’s name, and use it for nothing else. Uploads follow the <a>YouTube Terms of Service</a>, and Google handles your data as its <aa>privacy policy</aa> says. You can disconnect a channel by deleting your account here, or at any time from <aaa>your Google security settings</aaa>.": "يستخدم Loudcut خدمات YouTube API لرفع فيديوهاتك وجدولتها. نطلب الإذن بالرفع وبرؤية اسم قناتك، ولا نستخدمه لأي شيء آخر. تخضع عمليات الرفع إلى <a>شروط خدمة YouTube</a>، ويعالج Google بياناتك وفق <aa>سياسة الخصوصية</aa> لديه. يمكنك فصل القناة بحذف حسابك هنا، أو في أي وقت من <aaa>إعدادات الأمان في حساب Google</aaa>.",
  "Cookies": "ملفات تعريف الارتباط",
- "One cookie keeps you signed in for up to 60 days. There are no others, which is why there’s no cookie banner.": "ملف واحد يبقيك مسجّل الدخول حتى 60 يومًا. لا توجد ملفات أخرى، ولهذا لا ترى إشعارًا بشأنها.",
  "Your choices": "خياراتك",
  "You can switch off tips and delete your account from the account page. Deleting removes your profile, usage, brand kits, autopilots and channel keys at once. We keep payment amounts without your name, because tax rules ask for them. For a copy of your data, or anything else, write to <a>{contact}</a>.": "يمكنك إيقاف النصائح وحذف حسابك من صفحة الحساب. يزيل الحذف فورًا ملفك وسجلك وهويات علامتك وسلاسلك التلقائية ومفاتيح قنواتك. نحتفظ بمبالغ الدفع من دون اسمك، لأن قواعد الضرائب تطلبها. للحصول على نسخة من بياناتك، أو لأي أمر آخر، راسل <a>{contact}</a>.",
  "Children": "الأطفال",
@@ -862,5 +861,9 @@
  "YouTube isn't connected to Loudcut yet. Download the videos and post them yourself for now.": "لم يُربط YouTube مع Loudcut بعد. حمّل الفيديوهات وانشرها بنفسك حاليًا.",
  "Connect your YouTube channel first.": "اربط قناتك على YouTube أولًا.",
  "YouTube asks you to connect your channel again.": "يطلب منك YouTube ربط قناتك من جديد.",
- "Trending on Bluesky": "رائج على Bluesky"
+ "Trending on Bluesky": "رائج على Bluesky",
+ "Signing in with Google": "الدخول عبر Google",
+ "When you sign in with Google, Google gives us your email address, your name and the address of your profile picture. We keep the email address and your first name, or your full name if Google gives no first name. We don’t keep the picture address, and we never see your password, contacts, mail or files.": "عندما تدخل عبر Google، تعطينا Google بريدك الإلكتروني واسمك وعنوان صورة ملفك الشخصي. نحتفظ بالبريد الإلكتروني واسمك الأول، أو اسمك الكامل إن لم تعطنا Google الاسم الأول. لا نحتفظ بعنوان الصورة، ولا نرى أبدًا كلمة مرورك أو جهات اتصالك أو رسائلك أو ملفاتك.",
+ "We use them only to open your account, sign you in, greet you by name and write to you about Loudcut. We don’t sell them, use them for advertising, train AI with them or pass them on, except to the companies below that run the service. They are deleted when you delete your account. You can also cut the link in <a>your Google security settings</a>.": "نستخدمها فقط لفتح حسابك وتسجيل دخولك ومخاطبتك باسمك ومراسلتك بشأن Loudcut. لا نبيعها ولا نستخدمها في الإعلانات ولا ندرّب بها الذكاء الاصطناعي ولا ننقلها إلى أحد، إلا الشركات المذكورة أدناه التي تشغّل الخدمة. وتُحذف عندما تحذف حسابك. ويمكنك أيضًا قطع الربط من <a>إعدادات أمان حسابك على Google</a>.",
+ "One cookie keeps you signed in for up to 60 days. Another lasts at most ten minutes while you sign in with Google. Both are needed for signing in, which is why there’s no cookie banner.": "ملف واحد يبقيك مسجّل الدخول حتى 60 يومًا. وملف آخر يدوم عشر دقائق على الأكثر أثناء دخولك عبر Google. كلاهما ضروري للدخول، ولهذا لا ترى إشعارًا بشأنهما."
 }

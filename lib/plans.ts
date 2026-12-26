@@ -1,6 +1,6 @@
 import { msg } from "./msg";
 // The one place for names, prices and limits. The site, the server and the Polar setup all read it.
-export const BRAND = { name: "Loudcut", tagline: msg("Long videos in. Best bits out."), site: "https://app.loudcut.workers.dev", contact: "hello@loudcut.app", founder: "Roberto", operator: "" }; // operator: the legal name of the person or company behind the service, shown in the terms
+export const BRAND = { name: "Loudcut", tagline: msg("Long videos in. Best bits out."), site: "https://app.loudcut.workers.dev", contact: "aliouldlahoucine@gmail.com", founder: "Roberto", operator: "" }; // operator: the legal name of the person or company behind the service, shown in the terms
 
 /** Google keeps videos sent by an unchecked app private, so YouTube posting stays off, and the site doesn't promise it, until Google has approved Loudcut. */
 export const YOUTUBE: boolean = false;

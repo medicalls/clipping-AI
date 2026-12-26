@@ -75,7 +75,7 @@ export function Footer() {
         <div><Logo dark /><p className="mt-4 max-w-xs text-milk/80">{t(BRAND.tagline)}</p><LangSwitch className="mt-4 -ms-1 text-milk" /></div>
         <div>{TOOLS.map(([href, name]) => <Link key={href} className={a} href={href}>{t(name)}</Link>)}</div>
         <div><Link className={a} href="/pricing">{t("Pricing")}</Link><Link className={a} href="/compare/opusclip">{t("Compared with OpusClip")}</Link><Link className={a} href="/guides/clip-a-podcast">{t("How to clip a podcast")}</Link></div>
-        <div><Link className={a} href="/privacy">{t("Privacy")}</Link><Link className={a} href="/terms">{t("Terms")}</Link><Link className={a} href="/refunds">{t("Refunds")}</Link><a className={a} href={`mailto:${BRAND.contact}`}><bdi>{BRAND.contact}</bdi></a></div>
+        <div><Link className={a} href="/privacy">{t("Privacy")}</Link><Link className={a} href="/terms">{t("Terms")}</Link><Link className={a} href="/refunds">{t("Refunds")}</Link><Link className={a} href="/terms#contact">{t("Contact")}</Link></div>
       </div>
     </footer>
   );
