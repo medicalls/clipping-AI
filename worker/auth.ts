@@ -92,6 +92,7 @@ auth.get("/google/callback", async (c) => {
     method: "POST",
     body: new URLSearchParams({ client_id: c.env.GOOGLE_CLIENT_ID!, client_secret: c.env.GOOGLE_CLIENT_SECRET!, code: c.req.query("code")!, code_verifier: saved.verifier, grant_type: "authorization_code", redirect_uri: `${site(c)}/api/auth/google/callback` }),
   });
+  if (!res.ok) console.error("google sign-in", res.status, (await res.text()).slice(0, 300)); // Google's reason, such as a wrong secret
   if (!res.ok) return c.redirect(`${saved?.next.match(/^\/(fr|ar)(?=\/)/)?.[0] ?? ""}/login?error=google`);
   // The token came straight from Google over TLS, so its claims can be read without checking the signature again.
   const { id_token } = await res.json<{ id_token: string }>();
